@@ -10,9 +10,10 @@ const ICO = {
   corte: 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4', vent: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18M12 8h7M12 12h9M12 16h7', mover: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
   cal: 'M3 9h18v7H3zM7 9v3M11 9v4M15 9v3M19 9v3',
   dist: 'M4 20L20 4M3 15l6 6M15 3l6 6', ang: 'M20 19H4L16 5M10 19a7 7 0 00-2-5', roi: 'M12 6c5 0 9 2.700 9 6s-4 6-9 6-9-2.700-9-6 4-6 9-6zM12 11v2M11 12h2', sonda: 'M12 3v6M12 15v6M3 12h6M15 12h6',
+  rod: 'M8 3v6c-3 1-3 5 0 5h8c3 0 3-4 0-5V3M8 21v-3c-2 0-2-2 0-2h8c2 0 2 2 0 2v3',
   mpr: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', inv: 'M4 4h16v16H4zM4 20L20 4v16z', rot: 'M20 12a8 8 0 11-3-6l3 2M20 3v5h-5', esp: 'M12 3v18M9 7l-6 10h6zM15 7l6 10h-6z', borra: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', reini: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', anon: 'M4 12s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6zM4 4l16 16'
 };
-const HERR = [['corte', 'Cortes'], ['vent', 'Ventana'], ['mover', 'Mover'], ['cal', 'Calibrar'], ['dist', 'Distancia'], ['ang', 'Ángulo'], ['roi', 'Región'], ['sonda', 'Valor']];
+const HERR = [['rod', 'Puntos'], ['corte', 'Cortes'], ['vent', 'Ventana'], ['mover', 'Mover'], ['cal', 'Calibrar'], ['dist', 'Distancia'], ['ang', 'Ángulo'], ['roi', 'Región'], ['sonda', 'Valor']];
 const ACC = [['mpr', '3D'], ['inv', 'Invertir'], ['rot', 'Girar'], ['esp', 'Espejo'], ['borra', 'Borrar'], ['reini', 'Encajar'], ['anon', 'Ocultar'], ['desh', 'Deshacer']];
 const boton = ([k, t]) => `<button id="h-${k}" data-k="${k}"><svg viewBox="0 0 24 24"><path d="${ICO[k]}"/></svg>${t}</button>`;
 $('herr').innerHTML = '<div id="band" class="fila"></div>' + HERR.map(boton).join('') + '<hr>' + ACC.map(boton).join('');
@@ -79,15 +80,19 @@ function dibujar() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   const m = matriz(), D = new DOMMatrix().scaleSelf(d, d).multiplySelf(m); ctx.setTransform(D);
   ctx.imageSmoothingEnabled = Math.abs(m.a) + Math.abs(m.b) < 6; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tmp, 0, 0, tmp.width * paso, tmp.height * paso);
-  ctx.setTransform(d, 0, 0, d, 0, 0); medidas(m, c, f); if (S.foto && c.sx) regla(m, c, w, h); textos(c, f, m);
+  ctx.setTransform(d, 0, 0, d, 0, 0); if (S.rod) dibujarRodillas(m, c); medidas(m, c, f); if (S.rod && lupa) dibujarLupa(m, w, d); if ((S.foto || S.rod) && c.sx) regla(m, c, w, h); textos(c, f, m);
 }
 
 const dist = (c, a, b) => Math.hypot((a[0] - b[0]) * (c.sx || 1), (a[1] - b[1]) * (c.sy || 1));
 const mm = (c, x) => fmt(x) + (c.sx ? ' mm' + (c.det ? ' (detector)' : '') : ' px');
 const valor = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= f.w || y >= f.h) return null; const i = y * f.w + x; return f.rgba ? [...f.rgba.slice(i * 4, i * 4 + 3)].join(', ') : f.datos[i] * f.pend + f.inter; };
 // Calibración de una imagen sin escala: la da una línea de referencia de longitud real conocida.
-const referencia = c => c.ms.find(o => o.t === 'cal' && o.mm);
-function recalibrar(c) { if (!c.inst.foto) return; const o = referencia(c), l = o && Math.hypot(o.p[0][0] - o.p[1][0], o.p[0][1] - o.p[1][1]); c.sx = c.sy = l ? o.mm / l : 0; }
+const referencia = c => c.ms.find(o => o.t === 'cal' && o.mm), calibrable = () => S.foto || S.rod;
+function recalibrar(c) {
+  c.esc0 ||= { sx: c.sx, sy: c.sy, det: c.det }; const o = referencia(c), l = o && Math.hypot(o.p[0][0] - o.p[1][0], o.p[0][1] - o.p[1][1]), a = [c.sx, c.sy];
+  if (l) Object.assign(c, { sx: o.mm / l, sy: o.mm / l, det: false }); else Object.assign(c, c.esc0); // sin referencia vuelve la escala del propio archivo, si la trae
+  if (c.rod && (a[0] !== c.sx || a[1] !== c.sy)) reponer13(c);
+}
 function regla(m, c, w, h) {
   const k = Math.hypot(m.a, m.b) / c.sx, tope = lim(w - 230, 70, 260) / k, e = 10 ** Math.floor(Math.log10(tope)), L = [5, 2, 1].find(x => x * e <= tope) * e, a = L * k, x = (w - a) / 2, y = h - 14;
   const trazo = () => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + a, y); for (let i = 0; i <= 10; i++) { ctx.moveTo(x + a * i / 10, y); ctx.lineTo(x + a * i / 10, y - (i % 5 ? 5 : 10)); } ctx.stroke(); };
@@ -118,7 +123,7 @@ function medidas(m, c, f) {
     if (o.t !== 'sonda') for (const q of P) { ctx.beginPath(); ctx.arc(...q, 4, 0, 7); ctx.fillStyle = '#ff8f70'; ctx.fill(); }
     const X = Math.max(...P.map(q => q[0])) + 10, Y = P.reduce((s, q) => s + q[1], 0) / P.length - 13;
     if (o.t === 'dist') rotulo(X, Y, [mm(c, dist(c, ...o.p))]);
-    if (o.t === 'cal') rotulo(X, Y, [o.mm ? `Referencia: ${fmt(o.mm, 2)} mm` : 'Referencia']);
+    if (o.t === 'cal' && (!S.rod || herr === 'cal')) rotulo(X, Y, [o.aprox ? `Supuesto: ${fmt(o.mm)} mm` : o.mm ? `Referencia: ${fmt(o.mm, 2)} mm` : 'Referencia']);
     if (o.t === 'roi') rotulo(X, Y - 20, region(o, c, f));
     if (o.t === 'ang' && P.length === 4) { const g = i => Math.atan2((o.p[i + 1][1] - o.p[i][1]) * (c.sy || 1), (o.p[i + 1][0] - o.p[i][0]) * (c.sx || 1)); let a = Math.abs(g(0) - g(2)) * 180 / Math.PI % 180; if (a > 90) a = 180 - a; rotulo(X, Y, [fmt(a) + '°']); }
     else if (o.t === 'ang') rotulo(X, Y, ['Traza la segunda línea']);
@@ -154,7 +159,7 @@ async function ir(i) {
 function abrirSerie(s) {
   parar(); if (mpr) cerrarMpr(); S = s; s.v ||= { z: 1, x: 0, y: 0, rot: 0, esp: false, inv: false, wc: 0, ww: 0 }; s.i ??= s.cortes.length >> 1; s.pintado = false; toque = null;
   const varios = s.cortes.length > 1; if (!varios && herr === 'corte') herr = 'vent'; else if (varios && herr === 'vent') herr = 'corte';
-  if (herr === 'cal' && !s.foto) herr = varios ? 'corte' : 'vent';
+  if (herr === 'rod' || s.rod) herr = s.rod ? 'rod' : varios ? 'corte' : 'vent'; if (herr === 'cal' && !s.foto) herr = varios ? 'corte' : 'vent';
   if (s.abrir3d) setTimeout(() => { if (S === s && !mpr) abrirMpr(); });
   $('desl').hidden = !varios; $('rCorte').max = s.cortes.length - 1; botones(); ir(s.i);
   document.querySelectorAll('#series button').forEach((b, i) => b.setAttribute('aria-pressed', series[i] === s));
@@ -168,14 +173,14 @@ $('bCine').onclick = () => {
 $('rCorte').oninput = e => { parar(); if (mpr) { mpr.c[2] = +e.target.value; moverMpr(); } else ir(+e.target.value); };
 
 function botones() {
-  $('band').hidden = !mpr; if (mpr) bandeja(); editor();
+  $('band').hidden = !mpr; if (mpr) bandeja(); else bloquesRx(); editor(); panelRodilla();
   for (const b of $('herr').querySelectorAll('button[data-k]')) {
     const k = b.dataset.k, h = HERR.some(x => x[0] === k);
-    if (h) { b.setAttribute('aria-pressed', k === herr); b.hidden = !!mpr && !['corte', 'vent'].includes(k) || k === 'cal' && !S.foto; b.disabled = !mpr && (k === 'corte' && S.cortes.length < 2) || !mpr && k === 'vent' && S.color; }
-    else { b.classList.toggle('on', !!{ mpr, inv: S.v.inv, anon: ocultar, esp: S.v.esp }[k]); b.hidden = mpr ? ['mpr', 'rot', 'esp', 'borra', 'reini'].includes(k) : k === 'desh'; b.disabled = k === 'mpr' && !S.mpr; }
+    if (h) { b.setAttribute('aria-pressed', k === herr); b.hidden = !!mpr && !['corte', 'vent'].includes(k) || k === 'cal' && !calibrable() || k === 'rod' && !S.rod || k === 'corte' && !mpr && !!S.rod; b.disabled = !mpr && (k === 'corte' && S.cortes.length < 2) || !mpr && k === 'vent' && S.color; }
+    else { b.classList.toggle('on', !!{ mpr, inv: S.v.inv, anon: ocultar, esp: S.v.esp }[k]); b.hidden = mpr ? ['mpr', 'rot', 'esp', 'borra', 'reini'].includes(k) : k === 'desh' || k === 'mpr' && !!S.rod; b.disabled = k === 'mpr' && !S.mpr; }
   }
   if (mpr?.pr === 3) return botones3();
-  const p = presets(); $('pres').hidden = !p.length;
+  const p = presets(); $('pres').hidden = !p.length || !!S.rod;
   $('pres').replaceChildren(...p.map(([t, c, w]) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', Math.abs(S.v.wc - c) < .5 && Math.abs(S.v.ww - w) < .5); b.onclick = () => { S.v.wc = c; S.v.ww = w; const x = $('pres').scrollLeft; botones(); $('pres').scrollLeft = x; pedir(); }; return b; }));
 }
 function botones3() { // aspecto y vistas del 3D
@@ -188,6 +193,7 @@ $('herr').onclick = e => {
   if (HERR.some(x => x[0] === k)) { herr = k; toque = null; }
   else if (k === 'mpr') mpr ? cerrarMpr() : abrirMpr();
   else if (k === 'inv') v.inv = !v.inv; else if (k === 'rot') v.rot = (v.rot + (v.esp ? 270 : 90)) % 360; else if (k === 'esp') v.esp = !v.esp;
+  else if (k === 'borra' && S.rod && herr === 'rod') atrasRodilla();
   else if (k === 'borra') { if (corte().ms.length) { corte().ms.pop(); recalibrar(corte()); } else aviso('No hay medidas en esta imagen.'); }
   else if (k === 'reini') Object.assign(v, { z: 1, x: 0, y: 0, rot: 0, esp: false }); else if (k === 'anon') { ocultar = !ocultar; rotularSeries(); } else if (k === 'desh') deshacer();
   botones(); pedir();
@@ -201,11 +207,12 @@ function zoomEn(x, y, f) { const v = S.v, r = cv.getBoundingClientRect(), z = li
 cv.oncontextmenu = e => e.preventDefault();
 cv.onpointerdown = e => {
   if (!S?.actual) return; try { cv.setPointerCapture(e.pointerId); } catch { } const p = loc(e, cv); ded.set(e.pointerId, p); parar();
-  if (ded.size === 2) { if (g?.nueva) { const ms = corte().ms; if (g.o.t === 'ang' && g.o.p.length === 4) g.o.p.length = 2; else ms.splice(ms.indexOf(g.o), 1); } const [a, b] = [...ded.values()]; g = { t: 'pinza', d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; toque = null; pedir(); return; }
+  if (ded.size === 2) { if (g?.t === 'rod') { soltarRodilla(g, true); } else if (g?.nueva) { const ms = corte().ms; if (g.o.t === 'ang' && g.o.p.length === 4) g.o.p.length = 2; else ms.splice(ms.indexOf(g.o), 1); } const [a, b] = [...ded.values()]; g = { t: 'pinza', d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; toque = null; pedir(); return; }
   if (ded.size > 2) return;
   const t = e.button === 2 ? 'vent' : e.button === 1 ? 'mover' : herr, m = matriz(), q = pt(m.inverse(), ...p), v = S.v, ms = corte().ms;
   if (e.timeStamp - ultimo < 300 && ['corte', 'vent', 'mover'].includes(t)) { Object.assign(v, { z: 1, x: 0, y: 0 }); pedir(); } ultimo = e.timeStamp;
   g = { t, p, v: { ...v }, i: S.i };
+  if (t === 'rod') { tocarRodilla(g, q, m, e.pointerType === 'mouse'); return pedir(); }
   if (['dist', 'ang', 'roi', 'cal'].includes(t)) {
     const radio = e.pointerType === 'mouse' ? 10 : 24; let mejor = radio;
     for (const o of ms) o.p.forEach((x, i) => { const s = pt(m, ...x), d = Math.hypot(s[0] - p[0], s[1] - p[1]); if (d < mejor) { mejor = d; g.o = o; g.k = i; } });
@@ -219,6 +226,7 @@ cv.onpointermove = e => {
   const dx = p[0] - g.p[0], dy = p[1] - g.p[1];
   if (g.t === 'corte') { const i = lim(g.i + Math.round(dy / Math.max(3, Math.min(14, cv.clientHeight * .8 / S.cortes.length))), 0, S.cortes.length - 1); if (i !== S.i) ir(i); }
   else if (g.t === 'vent') { if (!S.color) ventana(dx, dy, g.v); } else if (g.t === 'mover') { S.v.x = g.v.x + dx; S.v.y = g.v.y + dy; }
+  else if (g.t === 'rod') moverRodilla(g, pt(matriz().inverse(), ...p), p);
   else if (g.o) { g.o.p[g.k] = pt(matriz().inverse(), ...p); if (g.o.t === 'cal') recalibrar(corte()); } else if (g.t === 'sonda') toque = pt(matriz().inverse(), ...p);
   pedir();
 };
@@ -226,7 +234,7 @@ function pedirReferencia(c, o, anular) {
   const quitar = x => { const i = c.ms.indexOf(x); if (i >= 0) c.ms.splice(i, 1); }, m = matriz(), [a, b] = o.p.map(p => pt(m, ...p)), D = $('dCal');
   if (anular || Math.hypot(a[0] - b[0], a[1] - b[1]) < 6) return quitar(o);
   const antes = referencia(c); $('fCal').value = antes ? String(antes.mm).replace('.', ',') : ''; $('eCal').hidden = true; D.returnValue = '';
-  D.onclose = () => { if (D.returnValue === 'ok') { if (antes) quitar(antes); o.mm = medidaCal(); if (S.foto) herr = 'dist'; } else quitar(o); recalibrar(c); botones(); pedir(); };
+  D.onclose = () => { if (D.returnValue === 'ok') { if (antes) quitar(antes); o.mm = medidaCal(); herr = S.rod ? 'rod' : 'dist'; } else quitar(o); recalibrar(c); botones(); pedir(); };
   D.showModal(); $('fCal').select();
 }
 const medidaCal = () => { const t = $('fCal').value.trim().replace(',', '.'); return /^\d*\.?\d+$/.test(t) && +t > 0 && +t <= 2000 ? +t : 0; };
@@ -234,14 +242,15 @@ $('foCal').onsubmit = e => { e.preventDefault(); if (medidaCal()) $('dCal').clos
 $('bCal').onclick = () => $('dCal').close('');
 cv.onpointerup = cv.onpointercancel = e => {
   if (!ded.delete(e.pointerId)) return; if (ded.size) { return; }
-  if (g?.nueva && g.o.t === 'cal') pedirReferencia(corte(), g.o, e.type === 'pointercancel');
+  if (g?.t === 'rod') soltarRodilla(g, e.type === 'pointercancel');
+  else if (g?.nueva && g.o.t === 'cal') pedirReferencia(corte(), g.o, e.type === 'pointercancel');
   else if (g?.nueva) { const m = matriz(), a = pt(m, ...g.o.p[g.k]), b = pt(m, ...g.o.p[g.k - 1]); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 6) { if (g.o.p.length === 4) g.o.p.length = 2; else corte().ms.splice(corte().ms.indexOf(g.o), 1); } }
   mano = false; if (g?.t === 'vent') botones(); g = null; pedir();
 };
 let rueda = 0;
 cv.addEventListener('wheel', e => { e.preventDefault(); if (!S?.actual) return; if (e.ctrlKey || e.metaKey || S.cortes.length < 2) { zoomEn(...loc(e, cv), Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015))); return pedir(); } rueda += e.deltaMode ? e.deltaY * 30 : e.deltaY; if (Math.abs(rueda) >= 30) { parar(); ir(S.i + Math.sign(rueda) * Math.max(1, Math.floor(Math.abs(rueda) / 100))); rueda = 0; } }, { passive: false });
 addEventListener('keydown', e => {
-  if (!S || $('dEtq').open || $('dCal').open || /INPUT/.test(e.target.tagName)) return; const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, PageUp: -10, PageDown: 10 }[e.key];
+  if (!S || $('dEtq').open || $('dCal').open || $('dRod').open || /INPUT/.test(e.target.tagName)) return; const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, PageUp: -10, PageDown: 10 }[e.key];
   if (d && !mpr) { e.preventDefault(); parar(); ir(S.i + d); } else if (e.key === 'i') $('h-inv').click(); else if (mpr && e.key === 'z' && (e.ctrlKey || e.metaKey)) deshacer(); else if (mpr?.sel && (e.key === 'Delete' || e.key === 'Backspace')) $('e-quita')?.click(); else if (e.key === 'Delete' || e.key === 'Backspace') { if (!mpr) $('h-borra').click(); } else if (e.key === ' ' && !/BUTTON/.test(e.target.tagName) && !mpr && S.cortes.length > 1) { e.preventDefault(); $('bCine').click(); }
 });
 
@@ -491,7 +500,8 @@ function editor() {
 const TOOLS = { fx: [['frag', 'Fractura', 'M8 3v6l3 2-4 2 4 2v6M16 3v7l-3 2 4 1.500-3 2V21']], pr: [['corte', 'Corte', 'M4 20L20 4M7 4h6v6M10 14l7 7'], ['mov', 'Movilidad', 'M12 4v9l6 5M12 4a9 9 0 109 9M21 9v4h-4']] };
 const btn = (a, k, t, d) => `<button id="z-${k}" data-${a}="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${t}</button>`;
 function bandeja() {
-  const b = S.bloque; $('blq').hidden = false; for (const k of ['fx', 'pr']) $('q-' + k).setAttribute('aria-pressed', k === b);
+  const b = S.bloque; $('blq').hidden = $('q-fx').hidden = $('q-mat').hidden = $('q-sal').hidden = false; for (const k of ['fx', 'pr']) $('q-' + k).setAttribute('aria-pressed', k === b);
+  $('q-cad').hidden = $('q-rod').hidden = b !== 'pr'; $('q-cad').setAttribute('aria-pressed', true); $('q-rod').setAttribute('aria-pressed', false);
   if ($('band').dataset.b !== b + !!S.etiq) { $('band').dataset.b = b + !!S.etiq; $('band').innerHTML = (S.etiq ? TOOLS[b].map(([k, t, d]) => btn('h', k, t, d)).join('') : '') + PIEZAS.BLOQUES[b].map(k => btn('z', k, PIEZAS.TIPOS[k].corto, PIEZAS.TIPOS[k].ico)).join('') + '<hr>'; $('herr').scrollLeft = 0; }
   for (const x of $('band').querySelectorAll('[data-h]')) x.setAttribute('aria-pressed', x.dataset.h === mpr.h3);
 }
@@ -500,7 +510,7 @@ function cambiarBloque(b) {
   if (S.etiq && b === 'pr' && !S.visto) { S.visto = true; ponerTocando('cot'); ponerTocando('vas'); mpr.hist.length = 0; } else if (b === 'fx' && S.frag && !S.piezas.length) mpr.h3 = 'frag';
   seguir(); botones();
 }
-$('blq').onclick = e => { const k = e.target.closest('button')?.id; if (!k || !mpr) return; if (k === 'q-sal') { cerrarMpr(); botones(); } else if (k === 'q-mat') material(); else cambiarBloque(k.slice(2)); };
+$('blq').onclick = e => { const k = e.target.closest('button')?.id; if (!k || !S) return; if (k === 'q-rod') abrirRodilla(); else if (!mpr) tocarBloqueRx(k); else if (k === 'q-cad') return; else if (k === 'q-sal') { cerrarMpr(); botones(); } else if (k === 'q-mat') material(); else cambiarBloque(k.slice(2)); };
 $('band').addEventListener('pointerdown', e => { const b = e.target.closest('[data-z]'); if (b && mpr && !e.button) arrastreNuevo(e, b.dataset.z); });
 $('band').addEventListener('click', e => { const h = e.target.closest('[data-h]')?.dataset.h, z = e.target.closest('[data-z]')?.dataset.z; if (!mpr) return; if (h) { mpr.sel = null; mpr.h3 = mpr.h3 === h ? null : h; if (h === 'frag') mpr.c = S.frag.O.map((x, i) => Math.floor(x / S.vol.e[i])); botones(); moverMpr(); } else if (z && !e.detail) ponerTocando(z); });
 function material() { // lista de lo colocado en cada bloque
@@ -547,6 +557,131 @@ function seccion(x, p, q, z) { // contorno proyectado (tenue) y sección real en
   const o = [0, 0, 0]; o[k] = cota; o[p.u] = p.fu ? max[p.u] : min[p.u]; o[p.w] = p.fw ? max[p.w] : min[p.w]; x.drawImage(c, ...aPant(q, o), W * e * q.s, H * e * q.s);
 }
 
+// ---------- Prótesis de rodilla en radiografía ----------
+// S.rod indica que la serie está en modo rodilla; los puntos se guardan en cada imagen, en c.rod = { lado, D, I, aprox }.
+let lupa = null, pideRodilla = false;
+const LADO = { D: 'derecha', I: 'izquierda' }, COL = { eje: '#7fe0ef', ana: '#9be39b', inter: '#ffd86b', corte: '#ff6a4d' };
+const esRx = s => s.cortes.length === 1 && !['CT', 'MR', 'PT'].includes(s.mod);
+const rodAct = (c = corte()) => c.rod[c.rod.lado], esAprox = (c = corte()) => c.rod.aprox === c.rod.lado;
+const pasoRod = () => { const c = corte(), a = esAprox(c); return !c.sx && !c.rod.aprox ? null : RODILLA.siguiente(rodAct(c), a); };
+const g1 = x => fmt(x) + '°', eje = h => Math.abs(h - 180) < .05 ? 'neutro' : `${g1(Math.abs(h - 180))} de ${h < 180 ? 'varo' : 'valgo'}`;
+
+function abrirRodilla() {
+  if (!mpr && esRx(S)) return empezarRodilla();
+  const s = series.find(x => x.rod || x.cortes[0].rod); if (s) { abrirSerie(s); return empezarRodilla(); }
+  pideRodilla = true; aviso('Elige la radiografía AP de las dos rodillas en carga, en DICOM, JPG o PNG.'); $('fArch').click();
+}
+function empezarRodilla() {
+  const c = corte(); S.rod = S.verProt = true; c.rod ||= { lado: 'D', D: RODILLA.nueva(), I: RODILLA.nueva(), aprox: null }; herr = 'rod'; $('aviso').hidden = true; botones(); pedir();
+}
+function bloquesRx() { // en una radiografía solo hay prótesis, y dentro, cadera o rodilla
+  const v = esRx(S), sub = S.rod || S.verProt; $('blq').hidden = !v; $('app').classList.toggle('enrod', !!S.rod); if (!v) return;
+  $('q-fx').hidden = $('q-mat').hidden = true; $('q-sal').hidden = !S.rod; $('q-cad').hidden = $('q-rod').hidden = !sub;
+  $('q-pr').setAttribute('aria-pressed', !!sub); $('q-cad').setAttribute('aria-pressed', false); $('q-rod').setAttribute('aria-pressed', !!S.rod);
+}
+function tocarBloqueRx(k) {
+  if (k === 'q-pr' && !S.rod) S.verProt = !S.verProt;
+  else if (k === 'q-sal') { S.rod = false; lupa = null; if (herr === 'rod' || herr === 'cal') herr = 'vent'; }
+  else if (k === 'q-cad') { const s = series.find(x => x.mpr); if (!s) return aviso('La prótesis de cadera funciona sobre una TAC. En radiografía todavía no está hecha.'); (s.guard ||= { fx: [], pr: [] }); s.bloque = 'pr'; abrirSerie(s); if (!s.abrir3d) abrirMpr(); return; }
+  botones(); pedir();
+}
+
+// Puntos
+function reponer13(c) { for (const l of ['D', 'I']) { const k = c.rod[l], p = k.p; if (p.c13 && p.em && c.sx) { p.c13 = RODILLA.a13(p.em, p.c13, c.sx, c.sy); k.rev = true; } } }
+function escalaAprox(c) { // sin referencia real: se supone la distancia entre epicóndilos
+  if (!c.rod.aprox) return; const p = c.rod[c.rod.aprox].p, o = c.ms.find(x => x.aprox); if (!p.em || !p.el) { if (o) { c.ms.splice(c.ms.indexOf(o), 1); recalibrar(c); } return; }
+  if (referencia(c) && !o) { c.rod.aprox = null; return; } // ya se ha calibrado de verdad
+  if (o) o.p = [p.em, p.el]; else c.ms.unshift({ t: 'cal', p: [p.em, p.el], mm: RODILLA.ANCHO_EPI, aprox: true }); recalibrar(c);
+}
+function ponerRodilla(k, q) {
+  const c = corte(), z = rodAct(c); if (k === 'c13') { q = RODILLA.a13(z.p.em, q, c.sx, c.sy); z.rev = false; }
+  z.p[k] = q; if (k === 'em' && z.p.c13 && c.sx) { z.p.c13 = RODILLA.a13(q, z.p.c13, c.sx, c.sy); z.rev = true; } if (k === 'em' || k === 'el') escalaAprox(c);
+}
+function tocarRodilla(g, q, m, raton) {
+  const c = corte(), z = rodAct(c), s = pasoRod(), junta = ['c', 'fm', 'fl', 'tm', 'tl']; let mejor = s ? raton ? 7 : 14 : raton ? 11 : 26;
+  // En una interlínea pinzada los puntos casi se tocan: al colocar uno no se engancha el vecino.
+  for (const [k, x] of Object.entries(z.p)) { if (s && junta.includes(k) && junta.includes(s[0])) continue; const a = pt(m, ...x), d = Math.hypot(a[0] - g.p[0], a[1] - g.p[1]); if (d < mejor) { mejor = d; g.k = k; } }
+  if (!g.k) { if (!s) { g.t = 'mover'; return; } if (s[0] === 'c13' && arriba13(c, z) < 0) { g.t = 'mover'; return aviso('La placa no llega a 13 cm por encima del epicóndilo. Pulsa Omitir para seguir solo con la tibia, o usa una imagen con más fémur.'); } g.k = s[0]; g.nueva = true; }
+  g.antes = z.p[g.k]; g.z = z; if (g.nueva) ponerRodilla(g.k, q); lupa = z.p[g.k];
+}
+const arriba13 = (c, z) => z.p.em[1] - RODILLA.DISTANCIA / c.sy;
+function moverRodilla(g, q) { const c = corte(); if (!g.k || g.z !== rodAct(c)) return; ponerRodilla(g.k, [lim(q[0], 0, c.cols), lim(q[1], 0, c.rows)]); lupa = g.z.p[g.k]; }
+function soltarRodilla(g, anular) {
+  lupa = null; if (anular && g.k) { if (g.antes) ponerRodilla(g.k, g.antes); else { delete g.z.p[g.k]; escalaAprox(corte()); } } botones(); pedir();
+}
+function atrasRodilla() { // quita el último punto en el orden de las preguntas
+  const c = corte(), z = rodAct(c), l = RODILLA.pasos(z, esAprox(c)), u = l.filter(([k, , , gr]) => z.p[k] || z.sin[k] || z.sin[gr]).at(-1);
+  if (!u) { if (esAprox(c)) c.rod.aprox = null; else aviso('No hay puntos en esta rodilla.'); return; }
+  if (z.sin[u[3]]) delete z.sin[u[3]]; else if (z.sin[u[0]]) delete z.sin[u[0]]; else { delete z.p[u[0]]; if (u[0] === 'c13') z.rev = false; escalaAprox(c); }
+}
+
+// Dibujo
+function dibujarRodillas(m, c) {
+  for (const l of ['D', 'I']) {
+    const z = c.rod[l], act = l === c.rod.lado; if (!Object.keys(z.p).length) continue;
+    const sx = c.sx || 1, sy = c.sy || 1, r = RODILLA.calcular(z, sx, sy), P = r.P, pan = q => pt(m, q[0] / sx, q[1] / sy), mas = (q, u, d) => [q[0] + u[0] * d, q[1] + u[1] * d], uni = c.sx ? 1 : c.cols / 400;
+    const lin = (a, b, col, gr = 2, dis = []) => { ctx.strokeStyle = col; ctx.lineWidth = gr; ctx.setLineDash(dis); ctx.beginPath(); ctx.moveTo(...pan(a)); ctx.lineTo(...pan(b)); ctx.stroke(); ctx.setLineDash([]); };
+    const larga = (a, b, col, x, gr, dis) => { const d = PV.uni([b[0] - a[0], b[1] - a[1], 0]); lin(mas(a, d, -x * uni), mas(b, d, x * uni), col, gr, dis); };
+    ctx.globalAlpha = act ? 1 : .55; const s = act ? pasoRod() : null;
+    if (P.em && c.sx && (s?.[0] === 'c13' || lupa && lupa === z.p.c13)) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.beginPath(); for (let a = -40; a <= 40; a += 2) ctx.lineTo(...pan([P.em[0] + Math.sin(a * Math.PI / 180) * RODILLA.DISTANCIA, P.em[1] - Math.cos(a * Math.PI / 180) * RODILLA.DISTANCIA])); ctx.stroke(); ctx.setLineDash([]); }
+    const pl = RODILLA.cortes(z, r), zona = (a, b, k) => { ctx.fillStyle = COL.corte + '59'; ctx.beginPath(); for (const q of [a, b, k.b, k.a]) ctx.lineTo(...pan(q)); ctx.fill(); larga(k.a, k.b, COL.corte, 22, 3); };
+    if (pl) { zona(P.fl, P.fm, pl.f); zona(P.tm, P.tl, pl.ti); }
+    if (r.A) larga(r.a1, r.a2, COL.ana, 25, 1.5, [8, 5]);
+    if (r.F) lin(P.c, mas(P.c13, r.F, 30 * uni), COL.eje);
+    if (r.T) { larga(r.t1, r.t2, COL.eje, 0); if (P.c) lin(r.t1, mas(r.t1, r.T, -Math.max(0, (r.t1[0] - P.c[0]) * r.T[0] + (r.t1[1] - P.c[1]) * r.T[1])), COL.eje); }
+    if (P.fm && P.fl) larga(P.fm, P.fl, COL.inter, 18); if (P.tm && P.tl) larga(P.tm, P.tl, COL.inter, 18);
+    for (const [a, b] of [['t1m', 't1l'], ['t2m', 't2l'], ['f1m', 'f1l'], ['f2m', 'f2l']]) if (P[a] && P[b]) lin(P[a], P[b], a[0] === 't' ? COL.eje : COL.ana, 1);
+    for (const [k, q] of Object.entries(z.p)) { const a = pt(m, ...q); ctx.beginPath(); ctx.arc(...a, act ? 4.5 : 3, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#10222b'; ctx.stroke(); }
+    ctx.globalAlpha = 1; const alto = c.sx ? 1 : uni; if (!act) continue;
+    const lado = (q, d, t, dy) => { const a = pan(mas(q, [d, 0], 24 * alto)), w = (ctx.font = '500 14px "IBM Plex Sans",system-ui,sans-serif', ctx.measureText(t).width + 14); rotulo(a[0] < pan(q)[0] ? a[0] - w : a[0], a[1] + dy, [t]); };
+    if (r.ldfa != null) lado(P.fl, Math.sign(P.fl[0] - P.fm[0]), `LDFA ${g1(r.ldfa)}`, -44);
+    if (r.mpta != null) lado(P.tm, Math.sign(P.tm[0] - P.tl[0]), `MPTA ${g1(r.mpta)}`, 14);
+  }
+  ctx.globalAlpha = 1; ctx.setLineDash([]);
+}
+function dibujarLupa(m, w, d) { // aumenta lo que tapa el dedo
+  const R = 62, K = 2.5, [x, y] = pt(m, ...lupa), cx = lim(x, R + 4, w - R - 4), cy = y > 2 * R + 50 ? y - R - 42 : y + R + 42, paso = Math.max(1, Math.round(S.actual.w / tmp.width));
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.clip();
+  ctx.setTransform(new DOMMatrix().scaleSelf(d, d).translateSelf(cx, cy).scaleSelf(K, K).translateSelf(-x, -y).multiplySelf(m)); ctx.drawImage(tmp, 0, 0, tmp.width * paso, tmp.height * paso); ctx.restore();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = COL.corte; ctx.beginPath(); for (const [a, b] of [[1, 0], [0, 1]]) { ctx.moveTo(cx - a * 14, cy - b * 14); ctx.lineTo(cx + a * 14, cy + b * 14); } ctx.stroke();
+}
+
+// Panel
+const nodo = (t, x, p = {}) => Object.assign(document.createElement(t), { textContent: x }, p);
+const botonR = (id, t, f, on) => { const b = nodo('button', t, { id: 'r-' + id, onclick: () => { f(); botones(); pedir(); } }); if (on != null) b.setAttribute('aria-pressed', on); return b; };
+const medidasRod = r => [['HKA', r.hka != null && `${g1(r.hka)} (${eje(r.hka)})`], ['LDFA', r.ldfa != null && g1(r.ldfa)], ['MPTA', r.mpta != null && g1(r.mpta)], ['aLDFA', r.aldfa != null && g1(r.aldfa)], ['Entre ejes del fémur', r.ama != null && g1(r.ama)], ['Convergencia (JLCA)', r.jlca != null && `${g1(Math.abs(r.jlca))}${Math.abs(r.jlca) < .05 ? '' : r.jlca > 0 ? ', abre lateral' : ', abre medial'}`], ['HKA aritmético', r.ahka != null && `${g1(180 + r.ahka)} (${eje(180 + r.ahka)})`], ['JLO', r.jlo != null && g1(r.jlo)], ['CPAK', r.cpak]];
+function panelRodilla() {
+  const on = !!S.rod && !mpr; $('rod').hidden = !on; if (!on) return; const c = corte(), R = c.rod, z = rodAct(c), s = pasoRod(), a = esAprox(c), l = RODILLA.pasos(z, a), r = RODILLA.calcular(z, c.sx, c.sy), pl = RODILLA.cortes(z, r);
+  const sinEsc = !c.sx && !R.aprox, otra = R.lado === 'D' ? 'I' : 'D', x0 = $('rLado').scrollLeft, x1 = $('rAl').scrollLeft;
+  const B = ['D', 'I'].map(k => botonR(k, `Rodilla ${LADO[k]}`, () => { R.lado = k; if (herr !== 'cal') herr = 'rod'; }, k === R.lado));
+  if (sinEsc) B.push(botonR('ref', 'Tengo una referencia', () => { herr = 'cal'; }), botonR('apr', 'No tengo referencia', () => { R.aprox = R.lado; herr = 'rod'; }));
+  else {
+    B.push(botonR('atras', 'Atrás', atrasRodilla));
+    if (s && s[0] === 'c13') B.push(botonR('omit', 'Omitir', () => { z.sin.c13 = true; })); if (s && s[3] === 'dia') B.push(botonR('omit', 'Omitir el canal', () => { z.sin.dia = true; }));
+    if (!s && !Object.keys(R[otra].p).length) B.push(botonR('sig', `Seguir con la ${LADO[otra]}`, () => { R.lado = otra; }));
+    B.push(botonR('res', 'Resumen', resumenRodillas));
+  }
+  $('rLado').replaceChildren(...B); $('rLado').scrollLeft = x0;
+  const T = sinEsc ? ['Primero, la escala.', herr === 'cal' ? 'Traza una línea sobre algo de medida conocida, como una bola de calibración, y escribe sus milímetros.' : 'Hace falta para medir los 13 cm y los cortes. ¿Hay en la placa algo de medida conocida?']
+    : s ? [`${l.indexOf(s) + 1} de ${l.length}. ${s[1]}.`, s[2]] : [`Rodilla ${LADO[R.lado]} completa.`, pl ? 'Arrastra cualquier punto para afinar. Abajo tienes los cortes.' : 'Sin el eje del fémur no se pueden calcular sus ángulos ni los cortes.'];
+  $('rTxt').replaceChildren(nodo('b', T[0] + ' '), nodo('span', T[1]), ...RODILLA.avisos(z, R.lado, r).map(t => nodo('em', t)));
+  const M = medidasRod(r).filter(x => x[1]); $('rMed').hidden = !M.length; $('rMed').replaceChildren(...M.map(([n, v]) => { const e = nodo('span', n + ' '); e.append(nodo('b', v)); return e; }));
+  $('rPlan').hidden = !pl || !!s; if (!pl || s) return;
+  $('rAl').replaceChildren(...Object.entries(RODILLA.ALIN).map(([k, t]) => botonR('al-' + k, t[0], () => { z.al = k; z.df = z.dt = 0; }, k === z.al))); $('rAl').scrollLeft = x1;
+  const paso = (id, t, v, f) => { const d = nodo('div', t + ' '), m = botonR(id + '-', '−', () => f(-1)), p = botonR(id + '+', '+', () => f(1)); m.setAttribute('aria-label', `${t}: menos`); p.setAttribute('aria-label', `${t}: más`); d.append(m, nodo('output', v), p); return d; };
+  $('rCor').replaceChildren(paso('fa', 'Fémur', g1(pl.e), d => { z.df += d * .5; }), paso('fg', 'grosor', `${fmt(z.gf)} mm`, d => { z.gf = lim(z.gf + d * .5, 4, 16); }), paso('ta', 'Tibia', g1(pl.t), d => { z.dt += d * .5; }), paso('tg', 'grosor', `${fmt(z.gt)} mm`, d => { z.gt = lim(z.gt + d * .5, 4, 16); }));
+  $('rRes').textContent = textoCortes(pl, c).join(' · ') + (['ama', 'rka'].includes(z.al) ? '. Sus límites dependen del eje global: compruébalo con telemetría.' : '');
+}
+const textoCortes = (p, c) => { const q = c.ms.some(o => o.aprox) ? 'unos ' : '', n = x => fmt(Math.abs(x) < .05 ? 0 : x); return [`HKA previsto ${g1(p.hka)} (${eje(p.hka)})`, ...(p.guia != null ? [`Guía femoral ${g1(Math.abs(p.guia))} de ${p.guia < 0 ? 'varo' : 'valgo'}`] : []), `Fémur: ${q}${n(p.f.qb)} mm medial y ${n(p.f.qa)} lateral`, `Tibia: ${q}${n(p.ti.qa)} mm medial y ${n(p.ti.qb)} lateral`]; };
+function resumenRodillas() {
+  const c = corte(), D = ['D', 'I'].map(l => { const z = c.rod[l], r = RODILLA.calcular(z, c.sx, c.sy), p = RODILLA.cortes(z, r); return { z, r, p, t: p && textoCortes(p, c) }; }), NORMAL = { LDFA: '85-90°', MPTA: '85-90°', aLDFA: '79-83°' };
+  const filas = medidasRod(D[0].r).map(([n], i) => [n + (NORMAL[n] ? ` (normal ${NORMAL[n]})` : ''), ...D.map(x => medidasRod(x.r)[i][1] || '')]).filter(f => f[1] || f[2]);
+  if (D.some(x => x.p)) filas.push(['Alineación elegida', ...D.map(x => x.p ? RODILLA.ALIN[x.z.al][0] + (x.z.df || x.z.dt ? ', con ajuste' : '') : '')], ['Corte del fémur con su eje', ...D.map(x => x.p ? g1(x.p.e) : '')], ['Corte de la tibia con su eje', ...D.map(x => x.p ? g1(x.p.t) : '')], ['Resultado', ...D.map(x => x.t ? x.t.join('\n') : '')]);
+  const t = document.createElement('table'), fila = (f, h) => { const e = document.createElement('tr'); e.append(...f.map((v, i) => { const x = nodo(h || !i ? 'th' : 'td', v); x.style.whiteSpace = 'pre-line'; return x; })); return e; }, h = document.createElement('thead'), b = document.createElement('tbody'); h.append(fila(['', 'Derecha', 'Izquierda'], true)); b.append(...filas.map(f => fila(f))); t.append(h, b);
+  $('lRod').replaceChildren(filas.length ? t : nodo('span', 'Todavía no hay medidas. Marca los puntos que pide el visor.')); $('dRod').showModal();
+}
+$('bRod').onclick = () => $('dRod').close();
+
 // ---------- Abrir archivos ----------
 // De una carpeta o un ZIP con DICOM no se abren los JPG y PNG: suelen ser logotipos o miniaturas del CD.
 async function abrir(lista, carpeta = false) {
@@ -569,7 +704,8 @@ async function abrir(lista, carpeta = false) {
   }
   carga(null);
   if (!cs.length) return aviso(err || 'No se ha encontrado ninguna imagen DICOM ni JPG en lo que has abierto.');
-  if (mpr) cerrarMpr(); cache.clear(); ocupado = 0; clave = ''; series = DICOM.agrupar(cs); pintarSeries(); abrirSerie([...series].sort((a, b) => b.cortes.length - a.cortes.length)[0]);
+  if (mpr) cerrarMpr(); cache.clear(); ocupado = 0; clave = ''; series = DICOM.agrupar(cs); pintarSeries(); const paraRodilla = pideRodilla && series.find(esRx); pideRodilla = false; abrirSerie(paraRodilla || [...series].sort((a, b) => b.cortes.length - a.cortes.length)[0]);
+  if (paraRodilla) { empezarRodilla(); if (mal) aviso(`Archivos sin imagen legible: ${mal}.`); return; }
   if (S.foto && !mal) aviso('Un JPG no trae escala. Pulsa Calibrar y traza una línea sobre algo de medida conocida, como una bola de calibración o un implante.');
   if (mal) aviso(mal === 1 ? 'Se ha omitido 1 archivo sin imagen legible.' : `Se han omitido ${mal} archivos sin imagen legible.`);
 }
@@ -580,7 +716,7 @@ function pintarSeries() {
     for (const s of mias) { if (series !== mias) return; try { const c = s.cortes[s.cortes.length >> 1], f = await cuadro(c), q = document.createElement('canvas'), w = c.ww > 0 ? [c.wc, c.ww] : f.auto || [0, 1]; pintar(f, q, ...w, c.inst.fot === 'MONOCHROME1', Math.max(1, Math.floor(Math.max(f.w, f.h) / 256))); const r = f.w / f.h * (c.sx && c.sy ? c.sx / c.sy : 1), W = r > 1 ? 88 : 88 * r, H = r > 1 ? 88 / r : 88; s.mini.getContext('2d').drawImage(q, (88 - W) / 2, (88 - H) / 2, W, H); } catch { } await pausa(); }
   })();
 }
-$('bAbrir').onclick = () => $('fArch').click(); $('bCarp').onclick = () => $('fCarp').click();
+$('bAbrir').onclick = () => { pideRodilla = !!S?.rod; $('fArch').click(); }; $('bCarp').onclick = () => { pideRodilla = !!S?.rod; $('fCarp').click(); };
 for (const k of ['fArch', 'fCarp']) $(k).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) abrir(l, k === 'fCarp'); };
 let entra = 0;
 addEventListener('dragenter', e => { e.preventDefault(); entra++; $('soltar').hidden = false; }); addEventListener('dragover', e => e.preventDefault()); addEventListener('dragleave', () => { if (--entra <= 0) { entra = 0; $('soltar').hidden = true; } });
