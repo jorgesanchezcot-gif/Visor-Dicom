@@ -12,20 +12,16 @@ const RODILLA = (() => {
     ['fl', 'Cóndilo femoral lateral', 'Su punto más distal.', 'inter'],
     ['tm', 'Platillo tibial medial', 'El centro del platillo, sobre el hueso subcondral. Si está hundido, marca la superficie original.', 'inter'],
     ['tl', 'Platillo tibial lateral', 'El centro del platillo, sobre el hueso subcondral.', 'inter'],
-    ['t1m', 'Tibia, cortical medial alta', 'Donde la diáfisis ya es recta, unos 10 cm por debajo de la interlínea.', 'tib'],
-    ['t1l', 'Tibia, cortical lateral alta', 'A la misma altura que el punto anterior.', 'tib'],
-    ['t2m', 'Tibia, cortical medial baja', 'Lo más abajo que se vea.', 'tib'],
-    ['t2l', 'Tibia, cortical lateral baja', 'A la misma altura que el punto anterior.', 'tib'],
-    ['f1m', 'Fémur, cortical medial alta', 'Lo más arriba que se vea. Estos cuatro puntos dan el eje del canal, el que sigue la guía intramedular.', 'dia'],
-    ['f1l', 'Fémur, cortical lateral alta', 'A la misma altura que el punto anterior.', 'dia'],
-    ['f2m', 'Fémur, cortical medial baja', 'Donde la diáfisis todavía es recta, antes de ensancharse.', 'dia'],
-    ['f2l', 'Fémur, cortical lateral baja', 'A la misma altura que el punto anterior.', 'dia']
+    ['t1', 'Tibia, centro alto', 'Toca dentro de la diáfisis, unos 10 cm por debajo de la interlínea. No hace falta acertar: el visor busca las dos corticales y se coloca en el centro.', 'tib'],
+    ['t2', 'Tibia, centro bajo', 'Toca dentro de la diáfisis, lo más abajo que se vea. No hace falta que salga el tobillo.', 'tib'],
+    ['f1', 'Fémur, centro alto', 'Toca dentro de la diáfisis, lo más arriba que se vea. Estos dos puntos dan el eje del canal, el que sigue la guía intramedular.', 'dia'],
+    ['f2', 'Fémur, centro bajo', 'Toca dentro de la diáfisis donde todavía es recta, antes de ensancharse.', 'dia']
   ];
   const EPI_LAT = ['el', 'Epicóndilo lateral', `Sirve para estimar la escala: se suponen ${ANCHO_EPI} mm entre epicóndilos.`, 'fem'];
   const ALIN = { ma: ['Mecánica', 'MA'], aa: ['Anatómica', 'AA'], ama: ['Mecánica ajustada', 'aMA'], rka: ['Cinemática restringida', 'rKA'], ka: ['Cinemática', 'KA'] };
-  const nueva = () => ({ p: {}, sin: {}, al: 'ma', df: 0, dt: 0, gf: 9, gt: 10 });
+  const nueva = () => ({ p: {}, sin: {}, w: {}, tocado: {}, al: 'ma', df: 0, dt: 0, gf: 9, gt: 10 });
 
-  const res = (a, b) => [a[0] - b[0], a[1] - b[1]], med = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], pun = (a, b) => a[0] * b[0] + a[1] * b[1];
+  const res = (a, b) => [a[0] - b[0], a[1] - b[1]], pun = (a, b) => a[0] * b[0] + a[1] * b[1];
   const uni = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l]; }, lim = (x, a, b) => Math.max(a, Math.min(b, x));
   const ang = (a, b) => Math.acos(lim(pun(uni(a), uni(b)), -1, 1)) / GRADO;
 
@@ -41,8 +37,8 @@ const RODILLA = (() => {
   function calcular(k, sx, sy) {
     sx ||= 1; sy ||= sx; const P = {}, r = { P }; for (const [c, q] of Object.entries(k.p)) P[c] = [q[0] * sx, q[1] * sy];
     if (P.c && P.c13) r.F = uni(res(P.c13, P.c)); // eje mecánico femoral, hacia la cadera
-    if (P.f1m && P.f1l && P.f2m && P.f2l) { r.a1 = med(P.f1m, P.f1l); r.a2 = med(P.f2m, P.f2l); r.A = uni(res(r.a1, r.a2)); }
-    if (P.t1m && P.t1l && P.t2m && P.t2l) { r.t1 = med(P.t1m, P.t1l); r.t2 = med(P.t2m, P.t2l); r.T = uni(res(r.t2, r.t1)); } // eje tibial, hacia el tobillo
+    if (P.f1 && P.f2) { r.a1 = P.f1; r.a2 = P.f2; r.A = uni(res(r.a1, r.a2)); }
+    if (P.t1 && P.t2) { r.t1 = P.t1; r.t2 = P.t2; r.T = uni(res(r.t2, r.t1)); } // eje tibial, hacia el tobillo
     if (P.fm && P.fl) { if (r.F) r.ldfa = ang(r.F, res(P.fl, P.fm)); if (r.A) r.aldfa = ang(r.A, res(P.fl, P.fm)); }
     if (P.tm && P.tl && r.T) r.mpta = ang(r.T, res(P.tm, P.tl));
     if (r.ldfa != null && r.aldfa != null) r.ama = r.ldfa - r.aldfa;
@@ -74,7 +70,7 @@ const RODILLA = (() => {
     const d = res(a, b), k = pun(d, eje), h = uni([d[0] - eje[0] * k, d[1] - eje[1] * k]), c = Math.cos(g * GRADO), s = Math.sin(g * GRADO);
     const dir = [eje[0] * c + h[0] * s, eje[1] * c + h[1] * s], n = [eje[0] * s - h[0] * c, eje[1] * s - h[1] * c], cota = Math.min(pun(a, n), pun(b, n)) + mm;
     const pie = q => { const x = cota - pun(q, n); return [q[0] + n[0] * x, q[1] + n[1] * x]; };
-    return { dir, n, a: pie(a), b: pie(b), qa: cota - pun(a, n), qb: cota - pun(b, n) }; // qa y qb: hueso que se quita en cada lado
+    return { dir, n, cota, a: pie(a), b: pie(b), qa: cota - pun(a, n), qb: cota - pun(b, n) }; // qa y qb: hueso que se quita en cada lado
   }
 
   function cortes(k, r) {
@@ -85,13 +81,33 @@ const RODILLA = (() => {
     return p;
   }
 
+  // Busca las dos corticales a los lados de `q` (en píxeles) en una línea perpendicular a `eje` (en mm).
+  // valor(x, y) da el brillo del hueso. Devuelve { c, a, b } en píxeles, o null si no se distinguen.
+  function corticales(valor, q, eje, sx, sy) {
+    const PASO = .5, L = 26, N = L / PASO, u = uni([-eje[1], eje[0]]), v = uni(eje), per = [], n = 2 * N + 1;
+    const punto = (d, e = 0) => [q[0] + (u[0] * d + v[0] * e) / sx, q[1] + (u[1] * d + v[1] * e) / sy];
+    for (let i = 0; i < n; i++) { let s = 0, k = 0; for (let e = -4; e <= 4; e++) { const x = valor(...punto((i - N) * PASO, e)); if (x != null) { s += x; k++; } } per.push(k ? s / k : null); }
+    const cae = (i, s) => { let a = 0, b = 0; for (let k = 1; k <= 3; k++) { const x = per[i - s * k], y = per[i + s * k]; if (x == null || y == null) return 0; a += x; b += y; } return (a - b) / 3; }; // cuánto baja el brillo al salir del hueso
+    const lado = s => { const g = [], o = []; for (let d = 0; d <= N - 3; d++) g.push(cae(N + s * d, s)); for (let d = 1; d < g.length - 1; d++) if (g[d] > 0 && g[d] >= g[d - 1] && g[d] > g[d + 1]) o.push([d * PASO, g[d]]); return o; };
+    const A = lado(-1), B = lado(1), ok = per.filter(x => x != null); if (!A.length || !B.length) return null;
+    const rango = Math.max(...ok) - Math.min(...ok); let m = null;
+    for (const [da, ga] of A) for (const [db, gb] of B) { const w = da + db, p = Math.min(ga, gb) * 2 + ga + gb; if (w >= 18 && w <= 40 && Math.min(ga, gb) > rango * .15 && (!m || p > m.p)) m = { p, da, db }; }
+    return m && rango > 0 ? { c: punto((m.db - m.da) / 2), a: punto(-m.da), b: punto(m.db) } : null;
+  }
+
+  // Cómo queda la rodilla: qué corrige cada hueso y qué espacio deja. Positivo en `tibia` y `femur`: varo corregido.
+  function resultado(k, r, p) {
+    const ancho = Math.hypot(...res(r.P.fm, r.P.fl)), tibia = p.t - r.mpta, femur = r.ldfa - p.e, rot = Math.max(0, tibia);
+    return { ancho, tibia, femur, rot, giro: ancho * Math.tan(rot * GRADO), medial: p.f.qb + p.ti.qa, lateral: p.f.qa + p.ti.qb };
+  }
+
   // Avisos sobre puntos que no cuadran entre sí o con el lado elegido. En una AP la rodilla derecha está a la izquierda de la imagen.
   function avisos(k, lado, r) {
     const P = r.P, o = [], s = lado === 'D' ? 1 : -1;
-    if ([['fm', 'fl'], ['tm', 'tl'], ['t1m', 't1l'], ['t2m', 't2l'], ['f1m', 'f1l'], ['f2m', 'f2l'], ['em', 'el'], ['em', 'c']].some(([a, b]) => P[a] && P[b] && (P[a][0] - P[b][0]) * s < 0)) o.push(`Medial y lateral no cuadran con una rodilla ${lado === 'D' ? 'derecha' : 'izquierda'}: revisa los puntos o el lado.`);
+    if ([['fm', 'fl'], ['tm', 'tl'], ['em', 'el'], ['em', 'c']].some(([a, b]) => P[a] && P[b] && (P[a][0] - P[b][0]) * s < 0)) o.push(`Medial y lateral no cuadran con una rodilla ${lado === 'D' ? 'derecha' : 'izquierda'}: revisa los puntos o el lado.`);
     if (k.rev) o.push('Ha cambiado la escala o el epicóndilo: comprueba que el punto a 13 cm sigue sobre la cortical.');
     if (r.T && Math.hypot(...res(r.t1, r.t2)) < 50 || r.A && Math.hypot(...res(r.a1, r.a2)) < 40) o.push('Los puntos alto y bajo de una diáfisis están muy juntos: sepáralos para que el eje sea fiable.');
     return o;
   }
-  return { DISTANCIA, ANCHO_EPI, ALIN, nueva, pasos, siguiente, a13, calcular, planear, cortar, cortes, avisos, CPAK };
+  return { DISTANCIA, ANCHO_EPI, ALIN, nueva, pasos, siguiente, a13, calcular, planear, cortar, cortes, corticales, resultado, avisos, CPAK };
 })();

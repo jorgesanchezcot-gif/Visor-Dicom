@@ -76,12 +76,13 @@ Piezas: vástago, cotilo y cabeza parcial. Se colocan solas en la cadera más ce
 Trabaja sobre una radiografía AP de las dos rodillas en carga (DICOM, JPG o PNG). Se entra por **Prótesis > Rodilla**.
 
 1. **Escala.** Si la imagen no la trae, se traza sobre una referencia conocida. Sin referencia se suponen 80 mm entre epicóndilos: los ángulos apenas cambian, pero los milímetros son orientativos.
-2. **Puntos.** El visor los pide de uno en uno, 15 por rodilla, y va mostrando los ángulos que ya puede calcular. Los puntos se pueden arrastrar. Una lupa enseña lo que tapa el dedo.
+2. **Puntos.** El visor los pide de uno en uno, 11 por rodilla, y va mostrando los ángulos que ya puede calcular. Los puntos se pueden arrastrar. Una lupa enseña lo que tapa el dedo.
 3. **Cortes.** Al terminar se elige la alineación y se ajustan los ángulos y los grosores.
 
 Cómo se calcula:
 
 - **Eje mecánico del fémur:** del centro de la interlínea al punto de la cortical medial situado a 13 cm, en línea recta, del epicóndilo medial. Es una estimación: en una placa corta no se ve la cadera.
+- **Centros de la diáfisis:** basta un toque dentro del hueso. El visor busca a cada lado, en perpendicular al eje, dónde cae el brillo al salir de la cortical, y se coloca en medio. Marca las corticales encontradas. Si no las distingue lo avisa y deja el punto donde se ha tocado. Al arrastrarlo se queda donde se suelte.
 - **Eje de la tibia:** une dos centros de la diáfisis. Se toma como eje mecánico porque el tobillo tampoco se ve.
 - **Eje anatómico del fémur:** une dos centros de la diáfisis. Se puede omitir, y entonces no hay aLDFA ni ángulo de la guía.
 - **Medidas:** HKA (menos de 180° es varo), LDFA, MPTA, aLDFA, ángulo entre los ejes del fémur, JLCA, HKA aritmético (180 + MPTA − LDFA), JLO (MPTA + LDFA) y [CPAK](https://pmc.ncbi.nlm.nih.gov/articles/PMC7954147) (límites ±2° y 177-183°).
@@ -95,6 +96,11 @@ Cómo se calcula:
 | Cinemática | El suyo | El suyo |
 
 Si la restringida se sale de los límites del HKA, corrige primero la tibia y después el fémur. Los límites varían entre autores. El grosor (9 mm en fémur y 10 mm en tibia al empezar) se mide desde la línea marcada, en el lado donde más se corta, y no descuenta cartílago.
+
+**Ver corregida** enseña la rodilla antes y después: sin el hueso resecado, con los cortes paralelos y un dibujo esquemático de la prótesis en el hueco. Calcula además:
+
+- **Rotación externa del fémur:** los mismos grados que el varo corregido en el corte tibial (MPTA planeado − MPTA), desde el eje condíleo posterior. Supone cóndilos posteriores sin desgaste y ligamentos equilibrados; la AP no enseña la rotación. No se calcula si el corte tibial va hacia varo.
+- **Espacio en extensión:** diferencia entre el hueso quitado en medial y en lateral. No cuenta la laxitud ni el desgaste.
 
 ### Manejo de las piezas
 

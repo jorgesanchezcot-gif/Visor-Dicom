@@ -78,6 +78,7 @@ function dibujar() {
   const paso = mano ? Math.ceil(Math.max(f.w, f.h) / 1100) : 1, mono1 = c.inst.fot === 'MONOCHROME1', k = [c.nombre, S.id, S.cortes.indexOf(c), v.wc, v.ww, v.inv, paso].join();
   if (k !== clave) { pintar(f, tmp, v.wc, v.ww, v.inv !== mono1, paso); clave = k; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (verResultado()) { ctx.setTransform(d, 0, 0, d, 0, 0); dibujarResultado(w, h, d, paso); textos(c, f, matriz()); $('tII').textContent = $('tID').textContent = ''; for (const k of 'NSOE') $('o' + k).textContent = ''; return; }
   const m = matriz(), D = new DOMMatrix().scaleSelf(d, d).multiplySelf(m); ctx.setTransform(D);
   ctx.imageSmoothingEnabled = Math.abs(m.a) + Math.abs(m.b) < 6; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tmp, 0, 0, tmp.width * paso, tmp.height * paso);
   ctx.setTransform(d, 0, 0, d, 0, 0); if (S.rod) dibujarRodillas(m, c); medidas(m, c, f); if (S.rod && lupa) dibujarLupa(m, w, d); if ((S.foto || S.rod) && c.sx) regla(m, c, w, h); textos(c, f, m);
@@ -190,7 +191,7 @@ function botones3() { // aspecto y vistas del 3D
 }
 $('herr').onclick = e => {
   const k = e.target.closest('button')?.dataset.k; if (!k || !S) return; const v = S.v;
-  if (HERR.some(x => x[0] === k)) { herr = k; toque = null; }
+  if (HERR.some(x => x[0] === k)) { herr = k; toque = null; S.rodRes = false; }
   else if (k === 'mpr') mpr ? cerrarMpr() : abrirMpr();
   else if (k === 'inv') v.inv = !v.inv; else if (k === 'rot') v.rot = (v.rot + (v.esp ? 270 : 90)) % 360; else if (k === 'esp') v.esp = !v.esp;
   else if (k === 'borra' && S.rod && herr === 'rod') atrasRodilla();
@@ -206,7 +207,7 @@ function ventana(dx, dy, base) { const k = Math.max(.25, base.ww / 300); S.v.ww 
 function zoomEn(x, y, f) { const v = S.v, r = cv.getBoundingClientRect(), z = lim(v.z * f, .3, 30), k = z / v.z, cx = x - r.width / 2, cy = y - r.height / 2; v.x = cx - (cx - v.x) * k; v.y = cy - (cy - v.y) * k; v.z = z; }
 cv.oncontextmenu = e => e.preventDefault();
 cv.onpointerdown = e => {
-  if (!S?.actual) return; try { cv.setPointerCapture(e.pointerId); } catch { } const p = loc(e, cv); ded.set(e.pointerId, p); parar();
+  if (!S?.actual || verResultado()) return; try { cv.setPointerCapture(e.pointerId); } catch { } const p = loc(e, cv); ded.set(e.pointerId, p); parar();
   if (ded.size === 2) { if (g?.t === 'rod') { soltarRodilla(g, true); } else if (g?.nueva) { const ms = corte().ms; if (g.o.t === 'ang' && g.o.p.length === 4) g.o.p.length = 2; else ms.splice(ms.indexOf(g.o), 1); } const [a, b] = [...ded.values()]; g = { t: 'pinza', d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; toque = null; pedir(); return; }
   if (ded.size > 2) return;
   const t = e.button === 2 ? 'vent' : e.button === 1 ? 'mover' : herr, m = matriz(), q = pt(m.inverse(), ...p), v = S.v, ms = corte().ms;
@@ -248,7 +249,7 @@ cv.onpointerup = cv.onpointercancel = e => {
   mano = false; if (g?.t === 'vent') botones(); g = null; pedir();
 };
 let rueda = 0;
-cv.addEventListener('wheel', e => { e.preventDefault(); if (!S?.actual) return; if (e.ctrlKey || e.metaKey || S.cortes.length < 2) { zoomEn(...loc(e, cv), Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015))); return pedir(); } rueda += e.deltaMode ? e.deltaY * 30 : e.deltaY; if (Math.abs(rueda) >= 30) { parar(); ir(S.i + Math.sign(rueda) * Math.max(1, Math.floor(Math.abs(rueda) / 100))); rueda = 0; } }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); if (!S?.actual || verResultado()) return; if (e.ctrlKey || e.metaKey || S.cortes.length < 2) { zoomEn(...loc(e, cv), Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015))); return pedir(); } rueda += e.deltaMode ? e.deltaY * 30 : e.deltaY; if (Math.abs(rueda) >= 30) { parar(); ir(S.i + Math.sign(rueda) * Math.max(1, Math.floor(Math.abs(rueda) / 100))); rueda = 0; } }, { passive: false });
 addEventListener('keydown', e => {
   if (!S || $('dEtq').open || $('dCal').open || $('dRod').open || /INPUT/.test(e.target.tagName)) return; const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, PageUp: -10, PageDown: 10 }[e.key];
   if (d && !mpr) { e.preventDefault(); parar(); ir(S.i + d); } else if (e.key === 'i') $('h-inv').click(); else if (mpr && e.key === 'z' && (e.ctrlKey || e.metaKey)) deshacer(); else if (mpr?.sel && (e.key === 'Delete' || e.key === 'Backspace')) $('e-quita')?.click(); else if (e.key === 'Delete' || e.key === 'Backspace') { if (!mpr) $('h-borra').click(); } else if (e.key === ' ' && !/BUTTON/.test(e.target.tagName) && !mpr && S.cortes.length > 1) { e.preventDefault(); $('bCine').click(); }
@@ -595,7 +596,7 @@ function escalaAprox(c) { // sin referencia real: se supone la distancia entre e
 }
 function ponerRodilla(k, q) {
   const c = corte(), z = rodAct(c); if (k === 'c13') { q = RODILLA.a13(z.p.em, q, c.sx, c.sy); z.rev = false; }
-  z.p[k] = q; if (k === 'em' && z.p.c13 && c.sx) { z.p.c13 = RODILLA.a13(q, z.p.c13, c.sx, c.sy); z.rev = true; } if (k === 'em' || k === 'el') escalaAprox(c);
+  z.p[k] = q; delete z.w[k]; delete z.tocado[k]; if (k === 'em' && z.p.c13 && c.sx) { z.p.c13 = RODILLA.a13(q, z.p.c13, c.sx, c.sy); z.rev = true; } if (k === 'em' || k === 'el') escalaAprox(c);
 }
 function tocarRodilla(g, q, m, raton) {
   const c = corte(), z = rodAct(c), s = pasoRod(), junta = ['c', 'fm', 'fl', 'tm', 'tl']; let mejor = s ? raton ? 7 : 14 : raton ? 11 : 26;
@@ -604,15 +605,25 @@ function tocarRodilla(g, q, m, raton) {
   if (!g.k) { if (!s) { g.t = 'mover'; return; } if (s[0] === 'c13' && arriba13(c, z) < 0) { g.t = 'mover'; return aviso('La placa no llega a 13 cm por encima del epicóndilo. Pulsa Omitir para seguir solo con la tibia, o usa una imagen con más fémur.'); } g.k = s[0]; g.nueva = true; }
   g.antes = z.p[g.k]; g.z = z; if (g.nueva) ponerRodilla(g.k, q); lupa = z.p[g.k];
 }
+// Coloca en el centro del hueso los puntos de diáfisis recién tocados. Los que se arrastran después se quedan donde se dejen.
+function centrar(z, h, ultimo) {
+  const c = corte(), f = S.actual, sg = c.inst.fot === 'MONOCHROME1' ? -1 : 1, sx = c.sx || 1, sy = c.sy || 1, [a, b] = [h + '1', h + '2']; if (!c.sx) return;
+  const brillo = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= f.w || y >= f.h) return null; const i = y * f.w + x; return f.rgba ? f.rgba[i * 4] + f.rgba[i * 4 + 1] + f.rgba[i * 4 + 2] : f.datos[i] * f.pend * sg; };
+  for (let n = 0; n < 2; n++) { // la segunda vuelta ya usa la dirección del eje
+    const p = z.p, o = p[a] && p[b] ? [p[a], p[b]] : p.c ? h === 't' ? [p.c, p[ultimo]] : [p[ultimo], p.c] : null, d = o ? [(o[1][0] - o[0][0]) * sx, (o[1][1] - o[0][1]) * sy] : [0, 1];
+    for (const k of [a, b]) if (z.tocado[k]) { const r = RODILLA.corticales(brillo, z.tocado[k], d, sx, sy); if (r) { p[k] = r.c; z.w[k] = r; } else { p[k] = z.tocado[k]; delete z.w[k]; } }
+  }
+  if (!z.w[ultimo]) aviso('No distingo bien las corticales ahí, así que el punto se queda donde has tocado. Arrástralo al centro del hueso o pulsa Atrás y prueba a otra altura.');
+}
 const arriba13 = (c, z) => z.p.em[1] - RODILLA.DISTANCIA / c.sy;
 function moverRodilla(g, q) { const c = corte(); if (!g.k || g.z !== rodAct(c)) return; ponerRodilla(g.k, [lim(q[0], 0, c.cols), lim(q[1], 0, c.rows)]); lupa = g.z.p[g.k]; }
 function soltarRodilla(g, anular) {
-  lupa = null; if (anular && g.k) { if (g.antes) ponerRodilla(g.k, g.antes); else { delete g.z.p[g.k]; escalaAprox(corte()); } } botones(); pedir();
+  lupa = null; if (anular && g.k) { if (g.antes) ponerRodilla(g.k, g.antes); else { delete g.z.p[g.k]; escalaAprox(corte()); } } else if (g.nueva && /^[tf][12]$/.test(g.k)) { g.z.tocado[g.k] = g.z.p[g.k]; centrar(g.z, g.k[0], g.k); } botones(); pedir();
 }
 function atrasRodilla() { // quita el último punto en el orden de las preguntas
   const c = corte(), z = rodAct(c), l = RODILLA.pasos(z, esAprox(c)), u = l.filter(([k, , , gr]) => z.p[k] || z.sin[k] || z.sin[gr]).at(-1);
   if (!u) { if (esAprox(c)) c.rod.aprox = null; else aviso('No hay puntos en esta rodilla.'); return; }
-  if (z.sin[u[3]]) delete z.sin[u[3]]; else if (z.sin[u[0]]) delete z.sin[u[0]]; else { delete z.p[u[0]]; if (u[0] === 'c13') z.rev = false; escalaAprox(c); }
+  if (z.sin[u[3]]) delete z.sin[u[3]]; else if (z.sin[u[0]]) delete z.sin[u[0]]; else { delete z.p[u[0]]; delete z.w[u[0]]; delete z.tocado[u[0]]; if (u[0] === 'c13') z.rev = false; escalaAprox(c); }
 }
 
 // Dibujo
@@ -630,7 +641,7 @@ function dibujarRodillas(m, c) {
     if (r.F) lin(P.c, mas(P.c13, r.F, 30 * uni), COL.eje);
     if (r.T) { larga(r.t1, r.t2, COL.eje, 0); if (P.c) lin(r.t1, mas(r.t1, r.T, -Math.max(0, (r.t1[0] - P.c[0]) * r.T[0] + (r.t1[1] - P.c[1]) * r.T[1])), COL.eje); }
     if (P.fm && P.fl) larga(P.fm, P.fl, COL.inter, 18); if (P.tm && P.tl) larga(P.tm, P.tl, COL.inter, 18);
-    for (const [a, b] of [['t1m', 't1l'], ['t2m', 't2l'], ['f1m', 'f1l'], ['f2m', 'f2l']]) if (P[a] && P[b]) lin(P[a], P[b], a[0] === 't' ? COL.eje : COL.ana, 1);
+    for (const [k, e] of Object.entries(z.w)) { const f = q => [q[0] * sx, q[1] * sy], a = f(e.a), b = f(e.b), u = [r.T, r.A][+(k[0] === 'f')] || [0, 1]; lin(a, b, k[0] === 't' ? COL.eje : COL.ana, 1); for (const q of [a, b]) lin(mas(q, u, -5), mas(q, u, 5), '#fff', 2.5); } // corticales encontradas
     for (const [k, q] of Object.entries(z.p)) { const a = pt(m, ...q); ctx.beginPath(); ctx.arc(...a, act ? 4.5 : 3, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#10222b'; ctx.stroke(); }
     ctx.globalAlpha = 1; const alto = c.sx ? 1 : uni; if (!act) continue;
     const lado = (q, d, t, dy) => { const a = pan(mas(q, [d, 0], 24 * alto)), w = (ctx.font = '500 14px "IBM Plex Sans",system-ui,sans-serif', ctx.measureText(t).width + 14); rotulo(a[0] < pan(q)[0] ? a[0] - w : a[0], a[1] + dy, [t]); };
@@ -646,6 +657,45 @@ function dibujarLupa(m, w, d) { // aumenta lo que tapa el dedo
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = COL.corte; ctx.beginPath(); for (const [a, b] of [[1, 0], [0, 1]]) { ctx.moveTo(cx - a * 14, cy - b * 14); ctx.lineTo(cx + a * 14, cy + b * 14); } ctx.stroke();
 }
 
+// Rodilla corregida: se quita el hueso entre los cortes y la tibia se endereza hasta que los dos quedan paralelos.
+function planActual() { const c = corte(), z = rodAct(c), r = RODILLA.calcular(z, c.sx, c.sy); return pasoRod() || !c.sx ? null : { c, z, r, pl: RODILLA.cortes(z, r) }; }
+const verResultado = () => !!(S.rod && S.rodRes && !mpr && planActual()?.pl);
+function dibujarResultado(W, H, d, paso) {
+  const { c, z, r, pl } = planActual(), P = r.P, otra = c.rod[c.rod.lado === 'D' ? 'I' : 'D'].p.c, medio = Math.abs(P.c[0] - (otra ? otra[0] : c.cols / 2) * c.sx) / (otra ? 2 : 1), hw = lim(medio, 48, 80);
+  const alto = Math.min(290, c.rows * c.sy), k = Math.min((H - 70) / alto, (W / 2 - 8) / (2 * hw)), s = Math.sign(P.fm[0] - P.fl[0]) || 1, hueco = z.gf + z.gt;
+  const gir = v => Math.atan2(v[1], v[0]), M = (a, de, x, y) => new DOMMatrix().translateSelf(x, y).scaleSelf(k, k).rotateSelf(a * 180 / Math.PI).translateSelf(-de[0], -de[1]);
+  const pies = (q, eje, n, cota) => { const t = (cota - q[0] * n[0] - q[1] * n[1]) / (eje[0] * n[0] + eje[1] * n[1]); return [q[0] + eje[0] * t, q[1] + eje[1] * t]; };
+  const cf = pies(P.c, r.F, pl.f.n, pl.f.cota), ct = pies(P.c, r.T, pl.ti.n, pl.ti.cota), aT = Math.PI / 2 - gir(r.T), aF = gir(pl.ti.dir) + aT + Math.PI - gir(pl.f.dir), y0 = H / 2 + 8;
+  const nT = [-pl.ti.n[0], -pl.ti.n[1]], nu = [nT[0] * Math.cos(aT) - nT[1] * Math.sin(aT), nT[0] * Math.sin(aT) + nT[1] * Math.cos(aT)]; // perpendicular al corte tibial, hacia el fémur
+  const banda = (o, dir, eje) => { const a = [o[0] - dir[0] * hw, o[1] - dir[1] * hw], b = [o[0] + dir[0] * hw, o[1] + dir[1] * hw]; return [a, b, [b[0] + eje[0] * 500, b[1] + eje[1] * 500], [a[0] + eje[0] * 500, a[1] + eje[1] * 500]]; };
+  const trozo = (m, pol, x0) => { ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, W / 2, H); ctx.clip(); ctx.beginPath(); for (const q of pol) ctx.lineTo(...pt(m, ...q)); ctx.closePath(); ctx.clip(); ctx.setTransform(new DOMMatrix().scaleSelf(d, d).multiplySelf(m).scaleSelf(c.sx, c.sy)); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tmp, 0, 0, tmp.width * paso, tmp.height * paso); ctx.restore(); };
+  const raya = (m, a, b, col, gr = 2) => { ctx.strokeStyle = col; ctx.lineWidth = gr; ctx.beginPath(); ctx.moveTo(...pt(m, ...a)); ctx.lineTo(...pt(m, ...b)); ctx.stroke(); }, va = (o, u, t) => [o[0] + u[0] * t, o[1] + u[1] * t];
+  const X1 = W / 4, X2 = W * 3 / 4, mA = M(aT, P.c, X1, y0), h = [r.T[1], -r.T[0]], arr = [-r.T[0], -r.T[1]];
+  trozo(mA, [...banda(P.c, h, r.T).slice(0, 2), ...banda(P.c, h, r.T).slice(2)], 0); trozo(mA, banda(P.c, h, arr), 0); // antes
+  raya(mA, P.c, va(P.c, r.F, 135), COL.eje); raya(mA, P.c, va(P.c, r.T, 135), COL.eje); for (const q of [pl.f, pl.ti]) { const [a, b] = [q.a, q.b], u = PV.uni([b[0] - a[0], b[1] - a[1], 0]); raya(mA, va(a, u, -18), va(b, u, 18), COL.corte); }
+  const mT = M(aT, ct, X2 - nu[0] * hueco / 2 * k, y0 - nu[1] * hueco / 2 * k), mF = M(aF, cf, X2 + nu[0] * hueco / 2 * k, y0 + nu[1] * hueco / 2 * k); // después
+  trozo(mF, banda(cf, pl.f.dir, r.F), W / 2); trozo(mT, banda(ct, pl.ti.dir, r.T), W / 2);
+  const an = Math.hypot(P.fm[0] - P.fl[0], P.fm[1] - P.fl[1]) / 2 + 13, pieza = (m, o, dir, n, g, col) => { ctx.fillStyle = col; ctx.beginPath(); for (const [a, b] of [[-an, 0], [an, 0], [an - 3, g], [3 - an, g]]) ctx.lineTo(...pt(m, o[0] + dir[0] * a - n[0] * b, o[1] + dir[1] * a - n[1] * b)); ctx.closePath(); ctx.fill(); };
+  pieza(mF, cf, pl.f.dir, pl.f.n, z.gf - .6, '#9fb6c0'); pieza(mT, ct, pl.ti.dir, pl.ti.n, z.gt - .6, '#dfe7ea'); pieza(mT, ct, pl.ti.dir, pl.ti.n, 3, '#9fb6c0');
+  raya(mF, cf, va(cf, r.F, 125), COL.eje); raya(mT, ct, va(ct, r.T, 125), COL.eje);
+  ctx.fillStyle = '#1b2f3a'; ctx.fillRect(W / 2 - 1.5, 0, 3, H);
+  ctx.textAlign = 'center'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillStyle = '#fff';
+  for (const [x, a, b] of [[X1, 'Ahora', eje(r.hka)], [X2, 'Corregida', eje(pl.hka)]]) { ctx.font = '600 15px "IBM Plex Sans",system-ui,sans-serif'; ctx.fillText(a, x, H - 30); ctx.font = '400 14px "IBM Plex Sans",system-ui,sans-serif'; ctx.fillText(b, x, H - 12); ctx.fillStyle = '#a9c0c9'; ctx.font = '400 12px "IBM Plex Sans",system-ui,sans-serif'; const o = Math.min(W / 4 - 26, 130); ctx.fillText('medial', x + s * o, H - 12); ctx.fillText('lateral', x - s * o, H - 12); ctx.fillStyle = '#fff'; }
+  ctx.shadowBlur = 0; ctx.textAlign = 'start';
+}
+// a, b: ángulo antes y después, en grados de varo. Solo es «corregido» si acerca a la perpendicular sin pasarse.
+const cambio = (a, b) => Math.abs(a - b) < .05 ? 'sin cambios' : a * b >= -.01 && Math.abs(b) < Math.abs(a) ? `${g1(Math.abs(a - b))} de ${a > 0 ? 'varo' : 'valgo'} corregidos` : `${g1(Math.abs(a - b))} más hacia ${b > a ? 'varo' : 'valgo'}`;
+function textoResultado(z, r, pl, c) { // [dato, explicación]
+  const q = RODILLA.resultado(z, r, pl), n = x => (c.ms.some(o => o.aprox) ? 'unos ' : '') + fmt(Math.abs(x)) + ' mm', dif = q.lateral - q.medial, l = [];
+  l.push([`HKA: de ${g1(r.hka)} a ${g1(pl.hka)}`, `Pasa de ${eje(r.hka)} a ${eje(pl.hka)}.`]);
+  l.push([`Corte tibial: ${cambio(90 - r.mpta, 90 - pl.t)}`, `El MPTA pasa de ${g1(r.mpta)} a ${g1(pl.t)}.`]);
+  l.push([`Corte femoral: ${cambio(r.ldfa - 90, pl.e - 90)}`, `El LDFA pasa de ${g1(r.ldfa)} a ${g1(pl.e)}.`]);
+  if (q.tibia < -.05) l.push(['Rotación externa del fémur: sin calcular', 'La regla de girar lo mismo que se corrige solo vale cuando el corte tibial quita varo, y aquí va hacia varo. En los valgos, además, el cóndilo lateral suele ser pequeño: guíate por el eje epicondíleo y Whiteside.']);
+  else l.push([`Rotación externa del fémur: ${g1(q.rot)}`, q.rot < .05 ? 'El corte tibial no corrige varo, así que no hay nada que compensar.' : `Los mismos grados que el varo tibial corregido, desde el eje condíleo posterior. Equivale a quitar ${n(q.giro)} más del cóndilo posterior medial que del lateral. Sin ella, la flexión quedaría más justa en medial.${r.hka > 182 ? ' Ojo, es una rodilla valga: si el cóndilo lateral es pequeño, este cálculo se queda corto. Guíate por el eje epicondíleo.' : ''}`]);
+  l.push([Math.abs(dif) < .5 ? 'Espacio en extensión: hueso quitado igual en los dos lados' : `Espacio en extensión: ${n(dif)} más justo en ${dif > 0 ? 'medial' : 'lateral'}`, `Se quitan ${n(q.medial)} en medial y ${n(q.lateral)} en lateral. ${Math.abs(dif) < .5 ? '' : 'La rotación del fémur no lo cambia: se equilibra con osteofitos y partes blandas, o con otra alineación.'}`]);
+  return l;
+}
+
 // Panel
 const nodo = (t, x, p = {}) => Object.assign(document.createElement(t), { textContent: x }, p);
 const botonR = (id, t, f, on) => { const b = nodo('button', t, { id: 'r-' + id, onclick: () => { f(); botones(); pedir(); } }); if (on != null) b.setAttribute('aria-pressed', on); return b; };
@@ -659,6 +709,7 @@ function panelRodilla() {
     B.push(botonR('atras', 'Atrás', atrasRodilla));
     if (s && s[0] === 'c13') B.push(botonR('omit', 'Omitir', () => { z.sin.c13 = true; })); if (s && s[3] === 'dia') B.push(botonR('omit', 'Omitir el canal', () => { z.sin.dia = true; }));
     if (!s && !Object.keys(R[otra].p).length) B.push(botonR('sig', `Seguir con la ${LADO[otra]}`, () => { R.lado = otra; }));
+    if (pl && !s) B.splice(2, 0, botonR('ver', S.rodRes ? 'Volver a los puntos' : 'Ver corregida', () => { S.rodRes = !S.rodRes; herr = 'rod'; }, !!S.rodRes));
     B.push(botonR('res', 'Resumen', resumenRodillas));
   }
   $('rLado').replaceChildren(...B); $('rLado').scrollLeft = x0;
@@ -666,17 +717,20 @@ function panelRodilla() {
     : s ? [`${l.indexOf(s) + 1} de ${l.length}. ${s[1]}.`, s[2]] : [`Rodilla ${LADO[R.lado]} completa.`, pl ? 'Arrastra cualquier punto para afinar. Abajo tienes los cortes.' : 'Sin el eje del fémur no se pueden calcular sus ángulos ni los cortes.'];
   $('rTxt').replaceChildren(nodo('b', T[0] + ' '), nodo('span', T[1]), ...RODILLA.avisos(z, R.lado, r).map(t => nodo('em', t)));
   const M = medidasRod(r).filter(x => x[1]); $('rMed').hidden = !M.length; $('rMed').replaceChildren(...M.map(([n, v]) => { const e = nodo('span', n + ' '); e.append(nodo('b', v)); return e; }));
+  const ver = verResultado(); $('rRes').hidden = $('rCor').hidden = ver; $('rVer').hidden = !ver; if (ver) { $('rMed').hidden = true; $('rTxt').replaceChildren(nodo('b', `Rodilla ${LADO[R.lado]} corregida. `), nodo('span', 'Cambia de alineación para comparar.'), ...RODILLA.avisos(z, R.lado, r).map(t => nodo('em', t))); }
   $('rPlan').hidden = !pl || !!s; if (!pl || s) return;
   $('rAl').replaceChildren(...Object.entries(RODILLA.ALIN).map(([k, t]) => botonR('al-' + k, t[0], () => { z.al = k; z.df = z.dt = 0; }, k === z.al))); $('rAl').scrollLeft = x1;
+  if (ver) { $('rVer').replaceChildren(...textoResultado(z, r, pl, c).map(([a, b]) => { const e = nodo('div', ''); e.append(nodo('b', a), nodo('span', b)); return e; })); return; }
   const paso = (id, t, v, f) => { const d = nodo('div', t + ' '), m = botonR(id + '-', '−', () => f(-1)), p = botonR(id + '+', '+', () => f(1)); m.setAttribute('aria-label', `${t}: menos`); p.setAttribute('aria-label', `${t}: más`); d.append(m, nodo('output', v), p); return d; };
   $('rCor').replaceChildren(paso('fa', 'Fémur', g1(pl.e), d => { z.df += d * .5; }), paso('fg', 'grosor', `${fmt(z.gf)} mm`, d => { z.gf = lim(z.gf + d * .5, 4, 16); }), paso('ta', 'Tibia', g1(pl.t), d => { z.dt += d * .5; }), paso('tg', 'grosor', `${fmt(z.gt)} mm`, d => { z.gt = lim(z.gt + d * .5, 4, 16); }));
   $('rRes').textContent = textoCortes(pl, c).join(' · ') + (['ama', 'rka'].includes(z.al) ? '. Sus límites dependen del eje global: compruébalo con telemetría.' : '');
 }
 const textoCortes = (p, c) => { const q = c.ms.some(o => o.aprox) ? 'unos ' : '', n = x => fmt(Math.abs(x) < .05 ? 0 : x); return [`HKA previsto ${g1(p.hka)} (${eje(p.hka)})`, ...(p.guia != null ? [`Guía femoral ${g1(Math.abs(p.guia))} de ${p.guia < 0 ? 'varo' : 'valgo'}`] : []), `Fémur: ${q}${n(p.f.qb)} mm medial y ${n(p.f.qa)} lateral`, `Tibia: ${q}${n(p.ti.qa)} mm medial y ${n(p.ti.qb)} lateral`]; };
 function resumenRodillas() {
-  const c = corte(), D = ['D', 'I'].map(l => { const z = c.rod[l], r = RODILLA.calcular(z, c.sx, c.sy), p = RODILLA.cortes(z, r); return { z, r, p, t: p && textoCortes(p, c) }; }), NORMAL = { LDFA: '85-90°', MPTA: '85-90°', aLDFA: '79-83°' };
+  const c = corte(), D = ['D', 'I'].map(l => { const z = c.rod[l], r = RODILLA.calcular(z, c.sx, c.sy), p = RODILLA.cortes(z, r); return { z, r, p, q: p && RODILLA.resultado(z, r, p), t: p && textoCortes(p, c) }; }), NORMAL = { LDFA: '85-90°', MPTA: '85-90°', aLDFA: '79-83°' };
   const filas = medidasRod(D[0].r).map(([n], i) => [n + (NORMAL[n] ? ` (normal ${NORMAL[n]})` : ''), ...D.map(x => medidasRod(x.r)[i][1] || '')]).filter(f => f[1] || f[2]);
-  if (D.some(x => x.p)) filas.push(['Alineación elegida', ...D.map(x => x.p ? RODILLA.ALIN[x.z.al][0] + (x.z.df || x.z.dt ? ', con ajuste' : '') : '')], ['Corte del fémur con su eje', ...D.map(x => x.p ? g1(x.p.e) : '')], ['Corte de la tibia con su eje', ...D.map(x => x.p ? g1(x.p.t) : '')], ['Resultado', ...D.map(x => x.t ? x.t.join('\n') : '')]);
+  if (D.some(x => x.p)) filas.push(['Cambio en la tibia', ...D.map(x => x.q ? cambio(90 - x.r.mpta, 90 - x.p.t) : '')], ['Rotación externa del fémur', ...D.map(x => x.q ? x.q.tibia < -.05 ? 'Sin calcular' : g1(x.q.rot) : '')],
+    ['Alineación elegida', ...D.map(x => x.p ? RODILLA.ALIN[x.z.al][0] + (x.z.df || x.z.dt ? ', con ajuste' : '') : '')], ['Corte del fémur con su eje', ...D.map(x => x.p ? g1(x.p.e) : '')], ['Corte de la tibia con su eje', ...D.map(x => x.p ? g1(x.p.t) : '')], ['Resultado', ...D.map(x => x.t ? x.t.join('\n') : '')]);
   const t = document.createElement('table'), fila = (f, h) => { const e = document.createElement('tr'); e.append(...f.map((v, i) => { const x = nodo(h || !i ? 'th' : 'td', v); x.style.whiteSpace = 'pre-line'; return x; })); return e; }, h = document.createElement('thead'), b = document.createElement('tbody'); h.append(fila(['', 'Derecha', 'Izquierda'], true)); b.append(...filas.map(f => fila(f))); t.append(h, b);
   $('lRod').replaceChildren(filas.length ? t : nodo('span', 'Todavía no hay medidas. Marca los puntos que pide el visor.')); $('dRod').showModal();
 }
