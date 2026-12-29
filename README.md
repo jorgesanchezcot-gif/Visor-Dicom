@@ -18,6 +18,8 @@ Al arrancar abre una TAC de cadera en 3D y añade un tórax sintético (una TAC 
 
 El número aparece junto al título. Al publicar un cambio hay que subirlo en `index.html`: en la cabecera y en el `?v=` de los siete scripts, que obliga al navegador a descargar los nuevos en vez de usar los que tenía guardados.
 
+En pantallas anchas, los datos y las herramientas van en una columna lateral, que se cambia de lado con el botón de las flechas.
+
 ## Funciones
 
 - Radiografías en JPG o PNG, con calibración y regla en milímetros.
@@ -76,12 +78,14 @@ Piezas: vástago, cotilo y cabeza parcial. Se colocan solas en la cadera más ce
 Trabaja sobre una radiografía AP de las dos rodillas en carga (DICOM, JPG o PNG). Se entra por **Prótesis > Rodilla**.
 
 1. **Escala.** Si la imagen no la trae, se traza sobre una referencia conocida. Sin referencia se suponen 80 mm entre epicóndilos: los ángulos apenas cambian, pero los milímetros son orientativos.
-2. **Puntos.** El visor los pide de uno en uno, 11 por rodilla, y va mostrando los ángulos que ya puede calcular. Los puntos se pueden arrastrar. Una lupa enseña lo que tapa el dedo.
+2. **Puntos.** El visor los pide de uno en uno, 11 por rodilla como mucho, y va mostrando los ángulos que ya puede calcular. Los puntos se pueden arrastrar. Una lupa enseña lo que tapa el dedo.
 3. **Cortes.** Al terminar se elige la alineación y se ajustan los ángulos y los grosores.
 
 Cómo se calcula:
 
-- **Eje mecánico del fémur:** del centro de la interlínea al punto de la cortical medial situado a 13 cm, en línea recta, del epicóndilo medial. Es una estimación: en una placa corta no se ve la cadera.
+- **Eje mecánico del fémur en placa corta:** del centro de la interlínea al punto de la cortical medial situado a 13 cm, en línea recta, del epicóndilo medial. Es una estimación: en una placa corta no se ve la cadera.
+- **Placa con cadera y tobillo:** el eje del fémur va al centro de la cabeza (círculo por tres puntos del contorno) y el de la tibia, al centro del tobillo. No hacen falta el punto a 13 cm ni la diáfisis tibial. Se elige sola si la imagen es muy alargada, y se puede cambiar.
+- **Guía fija a 5°:** en vez de medir o estimar el eje mecánico del fémur, lo supone a 5° del eje del canal (se puede cambiar). Si además está el eje calculado, enseña qué HKA quedaría si el bueno fuera ese.
 - **Centros de la diáfisis:** basta un toque dentro del hueso. El visor busca a cada lado, en perpendicular al eje, dónde cae el brillo al salir de la cortical, y se coloca en medio. Marca las corticales encontradas. Si no las distingue lo avisa y deja el punto donde se ha tocado. Al arrastrarlo se queda donde se suelte.
 - **Eje de la tibia:** une dos centros de la diáfisis. Se toma como eje mecánico porque el tobillo tampoco se ve.
 - **Eje anatómico del fémur:** une dos centros de la diáfisis. Se puede omitir, y entonces no hay aLDFA ni ángulo de la guía.
@@ -95,7 +99,7 @@ Cómo se calcula:
 | Cinemática restringida | El suyo, entre 85° y 95° | El suyo, entre 85° y 95°, y HKA entre 177° y 183° |
 | Cinemática | El suyo | El suyo |
 
-Si la restringida se sale de los límites del HKA, corrige primero la tibia y después el fémur. Los límites varían entre autores. El grosor (9 mm en fémur y 10 mm en tibia al empezar) se mide desde la línea marcada, en el lado donde más se corta, y no descuenta cartílago.
+Si la restringida se sale de los límites del HKA, corrige primero la tibia y después el fémur. Los límites varían entre autores. El corte del fémur empieza en 9 mm, medidos en el lado donde más se corta. El de la tibia, en 2 mm desde el platillo afecto: el medial si el HKA es varo y el lateral si es valgo. Se cuentan desde los puntos marcados, sin descontar cartílago.
 
 **Ver corregida** enseña la rodilla antes y después: sin el hueso resecado, con los cortes paralelos y un dibujo esquemático de la prótesis en el hueco. Calcula además:
 
