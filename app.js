@@ -577,7 +577,7 @@ function abrirRodilla() {
 function detectarPlaca(c) {
   const R = c.rod; if (!R || R.manual) return; const alto = c.sx ? c.rows * c.sy / 10 : 0;
   R.D.larga = R.I.larga = alto ? alto > 65 : c.rows > c.cols * 1.7;
-  R.por = alto ? `Detectada: la imagen mide ${fmt(alto, 0)} cm de alto.` : `Por la forma de la imagen parece ${R.D.larga ? 'larga' : 'corta'}. Lo confirmaré al tener la escala.`;
+  R.por = alto ? `Detectada como ${R.D.larga ? 'telemetría' : 'AP de rodillas'}: la imagen mide ${fmt(alto, 0)} cm de alto.` : `Por la forma de la imagen parece ${R.D.larga ? 'una telemetría' : 'una AP de rodillas'}. Lo confirmaré al tener la escala.`;
 }
 function empezarRodilla() {
   const c = corte(); S.rod = S.verProt = true; if (!c.rod) { c.rod = { lado: 'D', D: RODILLA.nueva(), I: RODILLA.nueva(), aprox: null }; detectarPlaca(c); }
@@ -725,7 +725,7 @@ function panelRodilla() {
     B.push(botonR('res', 'Resumen', resumenRodillas));
   }
   const modo = (k, v) => { for (const l of ['D', 'I']) { R[l][k] = v; if (k === 'fijo' && v) delete R[l].sin.dia; } S.rodRes = false; if (herr !== 'cal') herr = 'rod'; }, amaT = r.amaCalc != null ? ` (${g1(r.amaCalc)})` : '';
-  $('rModo').replaceChildren(nodo('span', 'Placa'), botonR('corta', 'Corta: solo rodillas', () => { R.manual = true; modo('larga', false); }, !z.larga), botonR('larga', 'Larga: cadera y tobillo', () => { R.manual = true; modo('larga', true); }, z.larga), nodo('span', R.manual ? 'Elegida por ti.' : R.por), nodo('span', 'Eje mecánico del fémur'), botonR('calc', (z.larga ? 'Medido' : 'Calculado') + amaT, () => modo('fijo', false), !z.fijo), botonR('fijo', `Guía fija a ${g1(z.vf)}`, () => modo('fijo', true), z.fijo));
+  $('rModo').replaceChildren(nodo('span', 'Placa'), botonR('corta', 'AP rodillas (placa corta)', () => { R.manual = true; modo('larga', false); }, !z.larga), botonR('larga', 'Telemetría (placa larga)', () => { R.manual = true; modo('larga', true); }, z.larga), nodo('span', R.manual ? 'Elegida por ti.' : R.por), nodo('span', 'Eje mecánico del fémur'), botonR('calc', (z.larga ? 'Medido' : 'Calculado') + amaT, () => modo('fijo', false), !z.fijo), botonR('fijo', `Guía fija a ${g1(z.vf)}`, () => modo('fijo', true), z.fijo));
   $('rLado').replaceChildren(...B); $('rLado').scrollLeft = x0;
   const T = sinEsc ? ['Primero, la escala.', herr === 'cal' ? 'Traza una línea sobre algo de medida conocida, como una bola de calibración, y escribe sus milímetros.' : 'Hace falta para medir los 13 cm y los cortes. ¿Hay en la placa algo de medida conocida?']
     : s ? [`${l.indexOf(s) + 1} de ${l.length}. ${s[1]}.`, s[2]] : [`Rodilla ${LADO[R.lado]} completa.`, pl ? 'Arrastra cualquier punto para afinar. Abajo tienes los cortes.' : 'Sin el eje del fémur no se pueden calcular sus ángulos ni los cortes. Puedes usar la guía fija.'];
@@ -744,7 +744,7 @@ const avisoTibia = p => p.sano < 0 ? `Con esos milímetros el corte tibial no ll
 function resumenRodillas() {
   const c = corte(), D = ['D', 'I'].map(l => { const z = c.rod[l], r = RODILLA.calcular(z, c.sx, c.sy), p = RODILLA.cortes(z, r); return { z, r, p, q: p && RODILLA.resultado(z, r, p), t: p && textoCortes(p, c) }; }), NORMAL = { LDFA: '85-90°', MPTA: '85-90°', aLDFA: '79-83°' };
   const filas = medidasRod(D[0].r).map(([n], i) => [n + (NORMAL[n] ? ` (normal ${NORMAL[n]})` : ''), ...D.map(x => medidasRod(x.r)[i][1] || '')]).filter(f => f[1] || f[2]);
-  if (D.some(x => x.p)) filas.push(['Eje mecánico del fémur', ...D.map(x => x.p ? x.z.fijo ? `Supuesto a ${g1(x.z.vf)} del canal` : x.z.larga ? 'Medido con la cadera' : 'Calculado a 13 cm' : '')], ['Cambio en la tibia', ...D.map(x => x.q ? cambio(90 - x.r.mpta, 90 - x.p.t) : '')], ['Rotación externa del fémur', ...D.map(x => x.q ? x.q.tibia < -.05 ? 'Sin calcular' : g1(x.q.rot) : '')],
+  if (D.some(x => x.p)) filas.push(['Eje mecánico del fémur', ...D.map(x => x.p ? x.z.fijo ? `Supuesto a ${g1(x.z.vf)} del canal` : x.z.larga ? 'Medido en la telemetría' : 'Calculado a 13 cm' : '')], ['Cambio en la tibia', ...D.map(x => x.q ? cambio(90 - x.r.mpta, 90 - x.p.t) : '')], ['Rotación externa del fémur', ...D.map(x => x.q ? x.q.tibia < -.05 ? 'Sin calcular' : g1(x.q.rot) : '')],
     ['Alineación elegida', ...D.map(x => x.p ? RODILLA.ALIN[x.z.al][0] + (x.z.df || x.z.dt ? ', con ajuste' : '') : '')], ['Corte del fémur con su eje', ...D.map(x => x.p ? g1(x.p.e) : '')], ['Corte de la tibia con su eje', ...D.map(x => x.p ? g1(x.p.t) : '')], ['Resultado', ...D.map(x => x.t ? x.t.join('\n') : '')]);
   const t = document.createElement('table'), fila = (f, h) => { const e = document.createElement('tr'); e.append(...f.map((v, i) => { const x = nodo(h || !i ? 'th' : 'td', v); x.style.whiteSpace = 'pre-line'; return x; })); return e; }, h = document.createElement('thead'), b = document.createElement('tbody'); h.append(fila(['', 'Derecha', 'Izquierda'], true)); b.append(...filas.map(f => fila(f))); t.append(h, b);
   $('lRod').replaceChildren(filas.length ? t : nodo('span', 'Todavía no hay medidas. Marca los puntos que pide el visor.')); $('dRod').showModal();
