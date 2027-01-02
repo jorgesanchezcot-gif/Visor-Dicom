@@ -121,24 +121,18 @@ const RODILLA = (() => {
     return m && rango > 0 ? { c: punto((m.db - m.da) / 2), a: punto(-m.da), b: punto(m.db) } : null;
   }
 
-  // Contorno del hueso que se quita: de la línea de corte `k` a la superficie articular. m, l y o: cóndilo o platillo medial, lateral y centro, en mm.
-  // Parte de una forma típica que pasa por los puntos marcados y la ajusta al borde donde cae el brillo. Donde no hay borde (hueso contra hueso) manda la forma.
-  function contorno(valor, k, m, l, o, femur, sx, sy) {
-    const P = .5, D = 14, n = k.n, h = res(m, l), t = pun(h, n), U = uni([h[0] - n[0] * t, h[1] - n[1] * t]); // x: de lateral a medial; v: del corte hacia la articulación
-    const xy = q => [pun(q, U), k.cota - pun(q, n)], pos = (x, v) => [U[0] * x + n[0] * (k.cota - v), U[1] * x + n[1] * (k.cota - v)], luz = (x, v) => { const q = pos(x, v); return valor(q[0] / sx, q[1] / sy); };
-    const [xm, vm] = xy(m), [xl, vl] = xy(l), xo = xy(o)[0], base = x => vl + (vm - vl) * (x - xl) / (xm - xl);
-    const media = (x, v, dx, dv) => { let s = 0, c = 0; for (let i = 1; i <= 5; i++) for (let j = -2; j <= 2; j++) { const y = luz(x + dx * i * P + (dv ? j * P : 0), v + dv * i * P + (dx ? j * 1.2 : 0)); if (y != null) { s += y; c++; } } return c ? s / c : null; };
-    const cae = (x, v, dx, dv) => { const a = media(x, v, -dx, -dv), b = media(x, v, dx, dv); return a == null || b == null ? 0 : a - b; };
-    const tope = (x0, v0, s) => { const g = []; let max = 1e-6; for (let d = 6; d <= 28; d += P) { const e = cae(x0 + s * d, v0 - 5, s, 0); g.push([d, e]); max = Math.max(max, e); } return x0 + s * g.reduce((b, [d, e]) => { const p = e / max - .004 * (d - 16) ** 2; return p > b[0] ? [p, d] : b; }, [-9, 16])[1]; };
-    const x0 = tope(xl, vl, -1), x1 = tope(xm, vm, 1), N = Math.max(2, Math.round((x1 - x0) / P)), R = 25;
-    const forma = x => { if (!femur) return base(x) + 8 * Math.max(0, 1 - Math.abs(x - xo) / 9); const d = Math.min(Math.abs(x - xm), Math.abs(x - xl)); return base(x) - (d < R ? Math.min(18, R - Math.sqrt(R * R - d * d)) : 18); };
-    const X = [], E = []; let max = 1e-6; for (let i = 0; i <= N; i++) { const x = x0 + (x1 - x0) * i / N, f = forma(x), e = []; for (let j = -D; j <= D; j++) { const y = Math.max(0, cae(x, f + j * P, 0, 1)); e.push(y); max = Math.max(max, y); } X.push(x); E.push(e); }
-    const orden = E.map(e => Math.max(...e)).sort((a, b) => a - b), ref = orden[Math.floor(orden.length * .7)] || max; // brillo típico del borde, sin dejarse llevar por un metal
-    let C = null; const T = []; // camino de menor coste, de lateral a medial
-    for (let i = 0; i <= N; i++) { const ancla = Math.min(Math.abs(X[i] - xm), Math.abs(X[i] - xl)) < 1.5, c = [], d = []; for (let j = 0; j <= 2 * D; j++) { const q = (j - D) * P, propio = -Math.min(1.3, E[i][j] / ref) + .008 * q * q + (ancla ? q * q : 0); let b = 0, bj = j; if (C) { b = Infinity; for (let a = Math.max(0, j - 3); a <= Math.min(2 * D, j + 3); a++) { const y = C[a] + .12 * (a - j) ** 2; if (y < b) { b = y; bj = a; } } } c.push(b + propio); d.push(bj); } C = c; T.push(d); }
-    let j = C.indexOf(Math.min(...C)); const v = []; for (let i = N; i >= 0; i--) { v[i] = forma(X[i]) + (j - D) * P; j = T[i][j]; }
-    const sup = X.map((x, i) => pos(x, Math.max(0, v[i])));
-    return { sup, pol: [pos(x0, 0), ...sup, pos(x1, 0)], corte: [pos(x0, 0), pos(x1, 0)] };
+  // Franja de hueso que quita el corte `k`: entre la línea de corte y la que une los dos puntos marcados, m (medial) y l (lateral).
+  // Se alarga `fm` y `fl` mm más allá de cada punto, porque el hueso sigue por fuera de ellos.
+  function franja(k, m, l, fm, fl) {
+    const u = uni(res(m, l)), A = [l[0] - u[0] * fl, l[1] - u[1] * fl], B = [m[0] + u[0] * fm, m[1] + u[1] * fm], alto = q => k.cota - pun(q, k.n), a = alto(A), b = alto(B);
+    const pie = (q, v) => [q[0] + k.n[0] * v, q[1] + k.n[1] * v], cruce = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], x = a * b < 0 ? cruce(a / (a - b)) : null;
+    const pol = a <= 0 && b <= 0 ? [] : x ? a > 0 ? [A, x, pie(A, a)] : [x, B, pie(B, b)] : [A, B, pie(B, b), pie(A, a)]; // si las líneas se cruzan, solo el lado con hueso
+    return { pol, linea: [A, B], corte: [pie(A, a), pie(B, b)] };
+  }
+  const LADO_FEM = 16, LADO_TIB = 13; // mm de hueso por fuera de los puntos; en el fémur, hasta los epicóndilos si están marcados
+  function franjas(r, p) {
+    const P = r.P, u = uni(res(P.fm, P.fl)), fuera = (e, q, s) => e ? lim(pun(res(e, q), u) * s, 10, 26) : LADO_FEM;
+    return { fem: franja(p.f, P.fm, P.fl, fuera(P.em, P.fm, 1), fuera(P.el, P.fl, -1)), tib: franja(p.ti, P.tm, P.tl, LADO_TIB, LADO_TIB) };
   }
 
   // Cómo queda la rodilla: qué corrige cada hueso y qué espacio deja. Positivo en `tibia` y `femur`: varo corregido.
@@ -157,5 +151,5 @@ const RODILLA = (() => {
     if (!k.larga && r.T && Math.hypot(...res(r.t1, r.t2)) < 50 || r.A && Math.hypot(...res(r.a1, r.a2)) < 40) o.push('Los puntos alto y bajo de una diáfisis están muy juntos: sepáralos para que el eje sea fiable.');
     return o;
   }
-  return { DISTANCIA, ANCHO_EPI, ALIN, nueva, pasos, usados, siguiente, a13, calcular, planear, cortar, cortes, corticales, contorno, resultado, avisos, CPAK };
+  return { DISTANCIA, ANCHO_EPI, ALIN, nueva, pasos, usados, siguiente, a13, calcular, planear, cortar, cortes, corticales, franjas, resultado, avisos, CPAK };
 })();

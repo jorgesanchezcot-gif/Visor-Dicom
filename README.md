@@ -101,7 +101,7 @@ Cómo se calcula:
 
 Si la restringida se sale de los límites del HKA, corrige primero la tibia y después el fémur. Los límites varían entre autores. El corte del fémur empieza en 9 mm, medidos en el lado donde más se corta. El de la tibia, en 2 mm desde el platillo afecto: el medial si el HKA es varo y el lateral si es valgo. Se cuentan desde los puntos marcados, sin descontar cartílago.
 
-En rojo se rellena el hueso que se quita: los cóndilos y la meseta, desde la línea de corte hasta la superficie articular. El visor parte de una forma típica que pasa por los puntos marcados y la ajusta al borde de la imagen. Donde los huesos se tocan y no hay borde, queda la forma típica. Es solo visual: no cambia ningún cálculo.
+Un velo rojo claro marca el hueso que se quita, entre la línea de corte y la que une los dos puntos de cada hueso. Se alarga por fuera de los puntos: en el fémur hasta los epicóndilos marcados (16 mm si no lo están) y en la tibia 13 mm. Es orientativo y no cambia ningún cálculo.
 
 **Ver corregida** enseña la rodilla antes y después: sin el hueso resecado, con los cortes paralelos y un dibujo esquemático de la prótesis en el hueco. Calcula además:
 
