@@ -613,10 +613,20 @@ function tocarRodilla(g, q, m, raton) {
   if (!g.k) { if (!s) { g.t = 'mover'; return; } if (s[0] === 'c13' && arriba13(c, z) < 0) { g.t = 'mover'; return aviso('La placa no llega a 13 cm por encima del epicóndilo. Elige la guía fija a 5°, que no lo necesita, o pulsa Omitir para seguir solo con la tibia.'); } g.k = s[0]; g.nueva = true; }
   g.antes = z.p[g.k]; g.z = z; if (g.nueva) ponerRodilla(g.k, q); lupa = z.p[g.k];
 }
+const brilloHueso = (c, f) => { const sg = c.inst.fot === 'MONOCHROME1' ? -1 : 1; return (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= f.w || y >= f.h) return null; const i = y * f.w + x; return f.rgba ? f.rgba[i * 4] + f.rgba[i * 4 + 1] + f.rgba[i * 4 + 2] : f.datos[i] * f.pend * sg; }; };
+// Hueso que quita cada corte, con su contorno real. Se guarda hasta que cambian los puntos o el plan.
+function resecado(z, c, r, pl) {
+  const P = r.P, k = JSON.stringify([c.sx, c.sy, P.fm, P.fl, P.tm, P.tl, P.c, pl.f.n, pl.f.cota, pl.ti.n, pl.ti.cota]); if (z.hueso?.k === k && z.hueso.f === S.actual) return z.hueso;
+  const b = brilloHueso(c, S.actual), q = { k, f: S.actual, fem: RODILLA.contorno(b, pl.f, P.fm, P.fl, P.c, true, c.sx, c.sy), tib: RODILLA.contorno(b, pl.ti, P.tm, P.tl, P.c, false, c.sx, c.sy) };
+  Object.defineProperty(z, 'hueso', { value: q, configurable: true, enumerable: false }); return q;
+}
+function pintarResecado(h, pan) {
+  for (const q of [h.fem, h.tib]) { ctx.fillStyle = '#ff2f1f8c'; ctx.beginPath(); for (const p of q.pol) ctx.lineTo(...pan(p)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#ff6a4d'; ctx.lineWidth = 1.5; ctx.beginPath(); for (const p of q.sup) ctx.lineTo(...pan(p)); ctx.stroke(); }
+}
 // Coloca en el centro del hueso los puntos de diáfisis recién tocados. Los que se arrastran después se quedan donde se dejen.
 function centrar(z, h, ultimo) {
-  const c = corte(), f = S.actual, sg = c.inst.fot === 'MONOCHROME1' ? -1 : 1, sx = c.sx || 1, sy = c.sy || 1, [a, b] = [h + '1', h + '2']; if (!c.sx) return;
-  const brillo = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= f.w || y >= f.h) return null; const i = y * f.w + x; return f.rgba ? f.rgba[i * 4] + f.rgba[i * 4 + 1] + f.rgba[i * 4 + 2] : f.datos[i] * f.pend * sg; };
+  const c = corte(), f = S.actual, sx = c.sx || 1, sy = c.sy || 1, [a, b] = [h + '1', h + '2']; if (!c.sx) return;
+  const brillo = brilloHueso(c, f);
   for (let n = 0; n < 2; n++) { // la segunda vuelta ya usa la dirección del eje
     const p = z.p, o = p[a] && p[b] ? [p[a], p[b]] : p.c ? h === 't' ? [p.c, p[ultimo]] : [p[ultimo], p.c] : null, d = o ? [(o[1][0] - o[0][0]) * sx, (o[1][1] - o[0][1]) * sy] : [0, 1];
     for (const k of [a, b]) if (z.tocado[k]) { const r = RODILLA.corticales(brillo, z.tocado[k], d, sx, sy); if (r) { p[k] = r.c; z.w[k] = r; } else { p[k] = z.tocado[k]; delete z.w[k]; } }
@@ -643,8 +653,8 @@ function dibujarRodillas(m, c) {
     const larga = (a, b, col, x, gr, dis) => { const d = PV.uni([b[0] - a[0], b[1] - a[1], 0]); lin(mas(a, d, -x * uni), mas(b, d, x * uni), col, gr, dis); };
     ctx.globalAlpha = act ? 1 : .55; const s = act ? pasoRod() : null;
     if (P.em && !z.fijo && !z.larga && c.sx && (s?.[0] === 'c13' || lupa && lupa === z.p.c13)) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.beginPath(); for (let a = -40; a <= 40; a += 2) ctx.lineTo(...pan([P.em[0] + Math.sin(a * Math.PI / 180) * RODILLA.DISTANCIA, P.em[1] - Math.cos(a * Math.PI / 180) * RODILLA.DISTANCIA])); ctx.stroke(); ctx.setLineDash([]); }
-    const pl = RODILLA.cortes(z, r), zona = (a, b, k) => { ctx.fillStyle = COL.corte + '59'; ctx.beginPath(); for (const q of [a, b, k.b, k.a]) ctx.lineTo(...pan(q)); ctx.fill(); larga(k.a, k.b, COL.corte, 22, 3); };
-    if (pl) { zona(P.fl, P.fm, pl.f); zona(P.tm, P.tl, pl.ti); }
+    const pl = c.sx ? RODILLA.cortes(z, r) : null;
+    if (pl) { const h = resecado(z, c, r, pl); pintarResecado(h, pan); for (const q of [h.fem, h.tib]) larga(...q.corte, COL.corte, 6, 3); }
     if (r.A) larga(r.a1, r.a2, COL.ana, 25, 1.5, [8, 5]);
     if (r.cab) { const o = pan(r.cab.o), b = pan([r.cab.o[0] + r.cab.r, r.cab.o[1]]); ctx.strokeStyle = COL.eje; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(...o, Math.hypot(b[0] - o[0], b[1] - o[1]), 0, 7); ctx.moveTo(o[0] - 6, o[1]); ctx.lineTo(o[0] + 6, o[1]); ctx.moveTo(o[0], o[1] - 6); ctx.lineTo(o[0], o[1] + 6); ctx.stroke(); }
     if (r.F && P.c) lin(P.c, r.cab && !z.fijo ? r.cab.o : z.fijo ? mas(P.c, r.F, (z.larga ? 400 : 160) * uni) : mas(P.c13, r.F, 30 * uni), COL.eje, 2, z.fijo ? [10, 5] : []);
@@ -682,8 +692,8 @@ function dibujarResultado(W, H, d, paso) {
   const raya = (m, a, b, col, gr = 2) => { ctx.strokeStyle = col; ctx.lineWidth = gr; ctx.beginPath(); ctx.moveTo(...pt(m, ...a)); ctx.lineTo(...pt(m, ...b)); ctx.stroke(); }, va = (o, u, t) => [o[0] + u[0] * t, o[1] + u[1] * t];
   const X1 = W / 4, X2 = W * 3 / 4, mA = M(aT, P.c, X1, y0), h = [r.T[1], -r.T[0]], arr = [-r.T[0], -r.T[1]];
   trozo(mA, [...banda(P.c, h, r.T).slice(0, 2), ...banda(P.c, h, r.T).slice(2)], 0); trozo(mA, banda(P.c, h, arr), 0); // antes
-  raya(mA, P.c, va(P.c, r.F, lF), COL.eje); raya(mA, P.c, va(P.c, r.T, lT), COL.eje); for (const q of [pl.f, pl.ti]) { const [a, b] = [q.a, q.b], u = PV.uni([b[0] - a[0], b[1] - a[1], 0]); raya(mA, va(a, u, -18), va(b, u, 18), COL.corte); }
-  const mT = M(aT, ct, X2 - nu[0] * hueco / 2 * k, y0 - nu[1] * hueco / 2 * k), mF = M(aF, cf, X2 + nu[0] * hueco / 2 * k, y0 + nu[1] * hueco / 2 * k); // después
+  raya(mA, P.c, va(P.c, r.F, lF), COL.eje); raya(mA, P.c, va(P.c, r.T, lT), COL.eje); { const q = resecado(z, c, r, pl); pintarResecado(q, x => pt(mA, ...x)); for (const e of [q.fem, q.tib]) raya(mA, ...e.corte, COL.corte, 2.5); } // lo que se corta
+   const mT = M(aT, ct, X2 - nu[0] * hueco / 2 * k, y0 - nu[1] * hueco / 2 * k), mF = M(aF, cf, X2 + nu[0] * hueco / 2 * k, y0 + nu[1] * hueco / 2 * k); // después
   trozo(mF, banda(cf, pl.f.dir, r.F), W / 2); trozo(mT, banda(ct, pl.ti.dir, r.T), W / 2);
   const an = Math.hypot(P.fm[0] - P.fl[0], P.fm[1] - P.fl[1]) / 2 + 13, pieza = (m, o, dir, n, g, col) => { ctx.fillStyle = col; ctx.beginPath(); for (const [a, b] of [[-an, 0], [an, 0], [an - 3, g], [3 - an, g]]) ctx.lineTo(...pt(m, o[0] + dir[0] * a - n[0] * b, o[1] + dir[1] * a - n[1] * b)); ctx.closePath(); ctx.fill(); };
   pieza(mF, cf, pl.f.dir, pl.f.n, z.gf - .6, '#9fb6c0'); pieza(mT, ct, pl.ti.dir, pl.ti.n, PT - .6, '#dfe7ea'); pieza(mT, ct, pl.ti.dir, pl.ti.n, 3, '#9fb6c0');
