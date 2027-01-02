@@ -251,7 +251,7 @@ cv.onpointerup = cv.onpointercancel = e => {
 let rueda = 0;
 cv.addEventListener('wheel', e => { e.preventDefault(); if (!S?.actual || verResultado()) return; if (e.ctrlKey || e.metaKey || S.cortes.length < 2) { zoomEn(...loc(e, cv), Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015))); return pedir(); } rueda += e.deltaMode ? e.deltaY * 30 : e.deltaY; if (Math.abs(rueda) >= 30) { parar(); ir(S.i + Math.sign(rueda) * Math.max(1, Math.floor(Math.abs(rueda) / 100))); rueda = 0; } }, { passive: false });
 addEventListener('keydown', e => {
-  if (!S || $('dEtq').open || $('dCal').open || $('dRod').open || /INPUT/.test(e.target.tagName)) return; const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, PageUp: -10, PageDown: 10 }[e.key];
+  if (!S || $('dEtq').open || $('dCal').open || $('dRod').open || $('dCar').open || /INPUT/.test(e.target.tagName)) return; const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, PageUp: -10, PageDown: 10 }[e.key];
   if (d && !mpr) { e.preventDefault(); parar(); ir(S.i + d); } else if (e.key === 'i') $('h-inv').click(); else if (mpr && e.key === 'z' && (e.ctrlKey || e.metaKey)) deshacer(); else if (mpr?.sel && (e.key === 'Delete' || e.key === 'Backspace')) $('e-quita')?.click(); else if (e.key === 'Delete' || e.key === 'Backspace') { if (!mpr) $('h-borra').click(); } else if (e.key === ' ' && !/BUTTON/.test(e.target.tagName) && !mpr && S.cortes.length > 1) { e.preventDefault(); $('bCine').click(); }
 });
 
@@ -301,16 +301,16 @@ async function abrirMpr() {
   }
   const V = s.vol, M = [0, 1, 2].map(i => V.ejes[i].map(Math.abs)); // eje del volumen que mejor sigue a cada eje del paciente
   const orden = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map(p => [p, M[p[0]][0] + M[p[1]][1] + M[p[2]][2]]).sort((a, b) => b[1] - a[1])[0][0];
-  s.bloque ||= 'fx'; s.guard ||= { fx: [], pr: [] }; s.piezas = s.guard[s.bloque]; if (s.etiq && !s.frag) fracturar('cuello');
+  s.bloque ||= 'pr'; s.guard ||= { fx: [], pr: [] }; s.piezas = s.guard[s.bloque]; if (s.etiq && !s.frag) fracturar('cuello');
   s.tres ||= { opaco: true, cabeza: false, alto: 0, vis: [true, true, true], iso: s.mod === 'CT' ? 160 : Math.round(s.v.wc) };
-  mpr = { h3: s.etiq && !s.piezas.length ? 'frag' : null, c: V.n.map((x, i) => i === 2 ? s.i : x >> 1), sel: null, hist: [], pr: 3, p: PLANOS.map(([t, a, b]) => { const ia = a.findIndex(x => x), ib = b.findIndex(x => x), u = orden[ia], w = orden[ib]; return { t, u, w, k: 3 - u - w, fu: V.ejes[u][ia] * a[ia] < 0, fw: V.ejes[w][ib] * b[ib] < 0, tmp: document.createElement('canvas'), l: [letras(a.map(x => -x)), letras(a), letras(b.map(x => -x)), letras(b)] }; }) };
+  mpr = { h3: s.etiq && s.bloque === 'fx' && !s.piezas.length ? 'frag' : null, c: V.n.map((x, i) => i === 2 ? s.i : x >> 1), sel: null, hist: [], pr: 3, p: PLANOS.map(([t, a, b]) => { const ia = a.findIndex(x => x), ib = b.findIndex(x => x), u = orden[ia], w = orden[ib]; return { t, u, w, k: 3 - u - w, fu: V.ejes[u][ia] * a[ia] < 0, fw: V.ejes[w][ib] * b[ib] < 0, tmp: document.createElement('canvas'), l: [letras(a.map(x => -x)), letras(a), letras(b.map(x => -x)), letras(b)] }; }) };
   mpr.p.push({ t: '3D', tres: true, l: ['', '', '', ''] });
   $('tres').replaceChildren(...mpr.p.map((p, i) => panel(p, i)));
   const q = mpr.p[3]; q.v3 = VISTA3D(q.gl);
   if (q.v3) { try { q.v3.volumen(V, s.etiq); } catch (e) { q.v3 = null; } }
   if (!q.v3) { q.div.remove(); mpr.p.pop(); mpr.pr = 0; aviso('Este navegador no permite la vista 3D. Se muestran solo los tres planos.'); } else verDesde(0);
   if (herr !== 'vent') herr = 'corte'; $('uno').hidden = true; $('tres').hidden = false; $('app').classList.add('en3d');
-  if (s.piezas.length) mpr.sel = s.piezas.at(-1); if (s.frag && mpr.h3) mpr.c = s.frag.O.map((x, i) => Math.floor(x / V.e[i]));
+  protesisInicial(); if (s.piezas.length) mpr.sel = s.piezas.at(-1); if (s.frag && mpr.h3) mpr.c = s.frag.O.map((x, i) => Math.floor(x / V.e[i]));
   principal(mpr.pr); moverMpr(); if (s.avisos.length) aviso(s.avisos.join(' '));
 }
 function principal(i) { mpr.pr = i; mpr.p.forEach((p, k) => { p.div.classList.toggle('m', k === i); p.amp.hidden = k === i; }); botones(); pedir(); }
@@ -506,16 +506,41 @@ function bandeja() {
   if ($('band').dataset.b !== b + !!S.etiq) { $('band').dataset.b = b + !!S.etiq; $('band').innerHTML = (S.etiq ? TOOLS[b].map(([k, t, d]) => btn('h', k, t, d)).join('') : '') + PIEZAS.BLOQUES[b].map(k => btn('z', k, PIEZAS.TIPOS[k].corto, PIEZAS.TIPOS[k].ico)).join('') + '<hr>'; $('herr').scrollLeft = 0; }
   for (const x of $('band').querySelectorAll('[data-h]')) x.setAttribute('aria-pressed', x.dataset.h === mpr.h3);
 }
+// La primera vez que se entra en Prótesis con la cadera de ejemplo se colocan el cotilo y el vástago.
+function protesisInicial() { if (!S.etiq || S.bloque !== 'pr' || S.visto) return; S.visto = true; ponerTocando('cot'); ponerTocando('vas'); mpr.hist.length = 0; }
 function cambiarBloque(b) {
   if (S.bloque === b) return; S.bloque = b; S.piezas = S.guard[b]; mpr.hist.length = 0; mpr.sel = S.piezas.at(-1) || null; mpr.h3 = null;
-  if (S.etiq && b === 'pr' && !S.visto) { S.visto = true; ponerTocando('cot'); ponerTocando('vas'); mpr.hist.length = 0; } else if (b === 'fx' && S.frag && !S.piezas.length) mpr.h3 = 'frag';
+  if (b === 'pr') protesisInicial(); else if (b === 'fx' && S.frag && !S.piezas.length) mpr.h3 = 'frag';
   seguir(); botones();
 }
-$('blq').onclick = e => { const k = e.target.closest('button')?.id; if (!k || !S) return; if (k === 'q-rod') abrirRodilla(); else if (!mpr) tocarBloqueRx(k); else if (k === 'q-cad') return; else if (k === 'q-sal') { cerrarMpr(); botones(); } else if (k === 'q-mat') material(); else cambiarBloque(k.slice(2)); };
+$('blq').onclick = e => {
+  const k = e.target.closest('button')?.id; if (!k) return; if (k === 'q-pr' || k === 'q-fx') return pedirImagen(k.slice(2)); if (!S) return;
+  if (k === 'q-rod') abrirRodilla(); else if (!mpr) tocarBloqueRx(k); else if (k === 'q-sal') { cerrarMpr(); botones(); } else if (k === 'q-mat') material();
+};
+
+// ---------- Pantalla para cargar la imagen ----------
+// Se abre al elegir Prótesis, Fracturas o Rodilla. destino es el apartado al que irá lo que se cargue: 'pr', 'fx' o 'rod'.
+let destino = null, ejemplo = null;
+const CARGAR = {
+  pr: ['Prótesis', 'Carga la radiografía que quieres planificar.'],
+  rod: ['Prótesis de rodilla', 'Carga la radiografía AP de las dos rodillas en carga, o la telemetría.'],
+  fx: ['Fracturas', 'Carga la radiografía de la fractura. En radiografía puedes calibrar y medir; las piezas de fractura solo funcionan en una TAC.']
+};
+function pedirImagen(d) {
+  destino = d; parar(); $('tCar').textContent = CARGAR[d][0]; $('pCar').textContent = CARGAR[d][1];
+  $('bSeguir').hidden = !S || S === ejemplo || d === 'rod' || !esRx(S) && !S.mpr; $('bEjem').hidden = !ejemplo || d === 'rod'; $('dCar').showModal();
+}
+function usarAbierta(d) { // entra en el apartado con la imagen que ya está en pantalla
+  if (!esRx(S)) { if (mpr) cambiarBloque(d); else if (S.mpr) { S.bloque = d; abrirMpr(); } return; }
+  if (d === 'fx') salirRodilla(); S.bloque = d; botones(); pedir();
+}
+$('bElegir').onclick = () => $('fArch').click(); $('bElCarp').onclick = () => $('fCarp').click(); $('bCar').onclick = () => $('dCar').close();
+$('bSeguir').onclick = () => { $('dCar').close(); usarAbierta(destino); };
+$('bEjem').onclick = () => { $('dCar').close(); if (!series.includes(ejemplo)) { series = [...series, ejemplo]; pintarSeries(); } if (S === ejemplo) return usarAbierta(destino); ejemplo.bloque = destino; abrirSerie(ejemplo); };
 $('band').addEventListener('pointerdown', e => { const b = e.target.closest('[data-z]'); if (b && mpr && !e.button) arrastreNuevo(e, b.dataset.z); });
 $('band').addEventListener('click', e => { const h = e.target.closest('[data-h]')?.dataset.h, z = e.target.closest('[data-z]')?.dataset.z; if (!mpr) return; if (h) { mpr.sel = null; mpr.h3 = mpr.h3 === h ? null : h; if (h === 'frag') mpr.c = S.frag.O.map((x, i) => Math.floor(x / S.vol.e[i])); botones(); moverMpr(); } else if (z && !e.detail) ponerTocando(z); });
 function material() { // lista de lo colocado en cada bloque
-  const l = []; for (const [k, t] of [['fx', 'Fracturas'], ['pr', 'Prótesis']]) { const m = new Map(); for (const z of S.guard[k]) m.set(PIEZAS.nombre(z), (m.get(PIEZAS.nombre(z)) || 0) + 1); l.push([t, m.size ? [...m].map(([n, c]) => `${c} × ${n}`).join('\n') : 'Nada colocado']); }
+  const l = []; for (const [k, t] of [['pr', 'Prótesis'], ['fx', 'Fracturas']]) { const m = new Map(); for (const z of S.guard[k]) m.set(PIEZAS.nombre(z), (m.get(PIEZAS.nombre(z)) || 0) + 1); l.push([t, m.size ? [...m].map(([n, c]) => `${c} × ${n}`).join('\n') : 'Nada colocado']); }
   $('lMat').replaceChildren(...l.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; })); $('dMat').showModal();
 }
 $('bMat').onclick = () => $('dMat').close();
@@ -560,7 +585,7 @@ function seccion(x, p, q, z) { // contorno proyectado (tenue) y sección real en
 
 // ---------- Prótesis de rodilla en radiografía ----------
 // S.rod indica que la serie está en modo rodilla; los puntos se guardan en cada imagen, en c.rod = { lado, D, I, aprox }.
-let lupa = null, pideRodilla = false;
+let lupa = null;
 const LADO = { D: 'derecha', I: 'izquierda' }, COL = { eje: '#7fe0ef', ana: '#9be39b', inter: '#ffd86b', corte: '#ff6a4d' };
 const esRx = s => s.cortes.length === 1 && !['CT', 'MR', 'PT'].includes(s.mod);
 const rodAct = (c = corte()) => c.rod[c.rod.lado], esAprox = (c = corte()) => c.rod.aprox === c.rod.lado;
@@ -570,7 +595,7 @@ const g1 = x => fmt(x) + '°', eje = h => Math.abs(h - 180) < .05 ? 'neutro' : `
 function abrirRodilla() {
   if (!mpr && esRx(S)) return empezarRodilla();
   const s = series.find(x => x.rod || x.cortes[0].rod); if (s) { abrirSerie(s); return empezarRodilla(); }
-  pideRodilla = true; aviso('Elige la radiografía AP de las dos rodillas en carga, en DICOM, JPG o PNG.'); $('fArch').click();
+  pedirImagen('rod');
 }
 // Una placa con cadera y tobillo mide 80 cm o más, y un detector normal no pasa de 43. Con escala decide la altura real; sin ella, la forma.
 // Lo que elija la persona (c.rod.manual) no se toca.
@@ -580,18 +605,18 @@ function detectarPlaca(c) {
   R.por = alto ? `Detectada como ${R.D.larga ? 'telemetría' : 'AP de rodillas'}: la imagen mide ${fmt(alto, 0)} cm de alto.` : `Por la forma de la imagen parece ${R.D.larga ? 'una telemetría' : 'una AP de rodillas'}. Lo confirmaré al tener la escala.`;
 }
 function empezarRodilla() {
-  const c = corte(); S.rod = S.verProt = true; if (!c.rod) { c.rod = { lado: 'D', D: RODILLA.nueva(), I: RODILLA.nueva(), aprox: null }; detectarPlaca(c); }
+  const c = corte(); S.rod = true; S.bloque = 'pr'; if (!c.rod) { c.rod = { lado: 'D', D: RODILLA.nueva(), I: RODILLA.nueva(), aprox: null }; detectarPlaca(c); }
   herr = 'rod'; $('aviso').hidden = true; botones(); pedir();
 }
-function bloquesRx() { // en una radiografía solo hay prótesis, y dentro, cadera o rodilla
-  const v = esRx(S), sub = S.rod || S.verProt; $('blq').hidden = !v; $('app').classList.toggle('enrod', !!S.rod); if (!v) return;
-  $('q-fx').hidden = $('q-mat').hidden = true; $('q-sal').hidden = !S.rod; $('q-cad').hidden = $('q-rod').hidden = !sub;
-  $('q-pr').setAttribute('aria-pressed', !!sub); $('q-cad').setAttribute('aria-pressed', false); $('q-rod').setAttribute('aria-pressed', !!S.rod);
+const salirRodilla = () => { S.rod = false; lupa = null; if (herr === 'rod' || herr === 'cal') herr = 'vent'; };
+function bloquesRx() { // fuera del 3D: los dos apartados, y en una radiografía con Prótesis elegida, rodilla o cadera
+  const b = esRx(S) ? S.bloque : null; $('blq').hidden = false; $('app').classList.toggle('enrod', !!S.rod);
+  $('q-mat').hidden = true; $('q-sal').hidden = !S.rod; $('q-cad').hidden = $('q-rod').hidden = b !== 'pr';
+  for (const k of ['pr', 'fx']) $('q-' + k).setAttribute('aria-pressed', b === k); $('q-cad').setAttribute('aria-pressed', false); $('q-rod').setAttribute('aria-pressed', !!S.rod);
 }
 function tocarBloqueRx(k) {
-  if (k === 'q-pr' && !S.rod) S.verProt = !S.verProt;
-  else if (k === 'q-sal') { S.rod = false; lupa = null; if (herr === 'rod' || herr === 'cal') herr = 'vent'; }
-  else if (k === 'q-cad') { const s = series.find(x => x.mpr); if (!s) return aviso('La prótesis de cadera funciona sobre una TAC. En radiografía todavía no está hecha.'); (s.guard ||= { fx: [], pr: [] }); s.bloque = 'pr'; abrirSerie(s); if (!s.abrir3d) abrirMpr(); return; }
+  if (k === 'q-sal') salirRodilla();
+  else if (k === 'q-cad') { const s = series.find(x => x.mpr); if (!s) return aviso('La prótesis de cadera en radiografía todavía no está hecha: de momento funciona sobre una TAC. Pulsa Prótesis si quieres usar la de ejemplo.'); s.bloque = 'pr'; abrirSerie(s); if (!s.abrir3d) abrirMpr(); return; }
   botones(); pedir();
 }
 
@@ -762,6 +787,7 @@ $('bRod').onclick = () => $('dRod').close();
 // ---------- Abrir archivos ----------
 // De una carpeta o un ZIP con DICOM no se abren los JPG y PNG: suelen ser logotipos o miniaturas del CD.
 async function abrir(lista, carpeta = false) {
+  const d = $('dCar').open ? destino : !S ? null : S.rod ? 'rod' : esRx(S) ? S.bloque : null; $('dCar').close(); // sin elegir apartado, se sigue en el que estaba
   lista = lista.filter(f => !/(^|\/)(\.|__MACOSX|DICOMDIR$)/i.test(f.name) && !/\.(exe|dll|inf|pdf|html?|js|css|gif|ico|txt|xml|jar|ini)$/i.test(f.name)); if (!lista.length) return aviso('Ahí no hay imágenes DICOM ni JPG.');
   parar(); let cs = [], fotos = [], mal = 0, err = '', t = 0; const cola = [];
   await carga('Leyendo archivos', 0);
@@ -781,8 +807,10 @@ async function abrir(lista, carpeta = false) {
   }
   carga(null);
   if (!cs.length) return aviso(err || 'No se ha encontrado ninguna imagen DICOM ni JPG en lo que has abierto.');
-  if (mpr) cerrarMpr(); cache.clear(); ocupado = 0; clave = ''; series = DICOM.agrupar(cs); pintarSeries(); const paraRodilla = pideRodilla && series.find(esRx); pideRodilla = false; abrirSerie(paraRodilla || [...series].sort((a, b) => b.cortes.length - a.cortes.length)[0]);
-  if (paraRodilla) { empezarRodilla(); if (mal) aviso(`Archivos sin imagen legible: ${mal}.`); return; }
+  if (mpr) cerrarMpr(); cache.clear(); ocupado = 0; clave = ''; series = DICOM.agrupar(cs); pintarSeries(); const rx = d && series.find(esRx), s = rx || [...series].sort((a, b) => b.cortes.length - a.cortes.length)[0];
+  if (d && (rx || s.mpr)) s.bloque = d === 'fx' ? 'fx' : 'pr'; abrirSerie(s); if (d && !rx && s.mpr) abrirMpr();
+  if (d === 'rod' && rx) { empezarRodilla(); if (mal) aviso(`Archivos sin imagen legible: ${mal}.`); return; }
+  if (d === 'pr' && rx && !mal) return aviso('Radiografía cargada. Pulsa Rodilla para empezar a planificar.');
   if (S.foto && !mal) aviso('Un JPG no trae escala. Pulsa Calibrar y traza una línea sobre algo de medida conocida, como una bola de calibración o un implante.');
   if (mal) aviso(mal === 1 ? 'Se ha omitido 1 archivo sin imagen legible.' : `Se han omitido ${mal} archivos sin imagen legible.`);
 }
@@ -793,7 +821,7 @@ function pintarSeries() {
     for (const s of mias) { if (series !== mias) return; try { const c = s.cortes[s.cortes.length >> 1], f = await cuadro(c), q = document.createElement('canvas'), w = c.ww > 0 ? [c.wc, c.ww] : f.auto || [0, 1]; pintar(f, q, ...w, c.inst.fot === 'MONOCHROME1', Math.max(1, Math.floor(Math.max(f.w, f.h) / 256))); const r = f.w / f.h * (c.sx && c.sy ? c.sx / c.sy : 1), W = r > 1 ? 88 : 88 * r, H = r > 1 ? 88 / r : 88; s.mini.getContext('2d').drawImage(q, (88 - W) / 2, (88 - H) / 2, W, H); } catch { } await pausa(); }
   })();
 }
-$('bAbrir').onclick = () => { pideRodilla = !!S?.rod; $('fArch').click(); }; $('bCarp').onclick = () => { pideRodilla = !!S?.rod; $('fCarp').click(); };
+$('bAbrir').onclick = () => $('fArch').click(); $('bCarp').onclick = () => $('fCarp').click();
 for (const k of ['fArch', 'fCarp']) $(k).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) abrir(l, k === 'fCarp'); };
 let entra = 0;
 addEventListener('dragenter', e => { e.preventDefault(); entra++; $('soltar').hidden = false; }); addEventListener('dragover', e => e.preventDefault()); addEventListener('dragleave', () => { if (--entra <= 0) { entra = 0; $('soltar').hidden = true; } });
@@ -822,9 +850,8 @@ const obs = new ResizeObserver(pedir); obs.observe($('vis'));
 self.visor = { abrir, get S() { return S; }, get mpr() { return mpr; }, get series() { return series; }, cuadro };
 (async () => {
   let c = null; try { c = await CADERA.cargar(x => carga('Cargando la cadera de ejemplo', x)); } catch (e) { console.warn(e); }
-  if (series.length) return;
-  if (c) { series = [c]; pintarSeries(); await carga(null); abrirSerie(c); aviso('Cadera de ejemplo con una fractura simulada. Redúcela y arrastra las piezas hasta el hueso, o cambia a Prótesis. No apto para diagnóstico ni para planificar cirugías.'); await new Promise(r => setTimeout(r, 1500)); if (series[0] !== c) return; }
-  const p = c ? pausa : x => carga('Generando un tórax de ejemplo', x), a = await MANIQUI.tac(p), b = await MANIQUI.rx(p); if (!c) carga(null); if (series.length && series[0] !== c) return;
-  series = c ? [c, a, b] : [a, b]; pintarSeries(); if (!c) { abrirSerie(a); aviso('Tórax sintético de ejemplo. Pulsa Abrir para cargar tus archivos o un ZIP. Prototipo no apto para diagnóstico.'); }
+  ejemplo = c; if (series.length) return; await carga(null); $('blq').hidden = false;
+  if (!c) { $('q-rod').hidden = $('q-cad').hidden = $('q-mat').hidden = $('q-sal').hidden = true; return aviso('No se ha podido cargar la cadera de ejemplo. Pulsa Prótesis o Fracturas para cargar tu radiografía.'); }
+  series = [c]; pintarSeries(); abrirSerie(c); aviso('TAC de cadera de ejemplo. Pulsa Prótesis o Fracturas para cargar tu radiografía. No apto para diagnóstico ni para planificar cirugías.');
 })();
 }

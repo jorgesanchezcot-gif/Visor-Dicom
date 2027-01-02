@@ -12,11 +12,13 @@ No hay que compilar ni instalar nada. Sirve la carpeta y abre `http://localhost:
 python3 -m http.server 8000
 ```
 
-Al arrancar abre una TAC de cadera en 3D y añade un tórax sintético (una TAC de 100 cortes y su radiografía) para probarlo sin estudios propios. La cadera solo se carga si la carpeta se sirve por HTTP; si se abre `index.html` directamente, aparece solo el tórax. Con **Abrir** se cargan archivos sueltos o un ZIP. En ordenador también se puede abrir una carpeta o arrastrar los archivos.
+Al arrancar abre una TAC de cadera de ejemplo en 3D, en el apartado **Prótesis**. Solo se carga si la carpeta se sirve por HTTP; si se abre `index.html` directamente, el visor empieza vacío.
+
+Al pulsar **Prótesis** o **Fracturas** se abre una pantalla para cargar la radiografía. Desde ahí también se puede seguir con la imagen abierta o usar la TAC de ejemplo. Con **Abrir** se cargan archivos sueltos o un ZIP. En ordenador también se puede abrir una carpeta o arrastrar los archivos.
 
 ### Versión
 
-El número aparece junto al título. Al publicar un cambio hay que subirlo en `index.html`: en la cabecera y en el `?v=` de los siete scripts, que obliga al navegador a descargar los nuevos en vez de usar los que tenía guardados.
+El número aparece junto al título. Al publicar un cambio hay que subirlo en `index.html`: en la cabecera y en el `?v=` de los seis scripts, que obliga al navegador a descargar los nuevos en vez de usar los que tenía guardados.
 
 En pantallas anchas, los datos y las herramientas van en una columna lateral, que se cambia de lado con el botón de las flechas.
 
@@ -26,7 +28,7 @@ En pantallas anchas, los datos y las herramientas van en una columna lateral, qu
 - Paso de cortes, reproducción, zoom, giro, espejo e inversión.
 - Ventana manual y predefinida (pulmón, hueso, cerebro, hígado…).
 - Vista 3D (WebGL2) junto a los planos axial, coronal y sagital, con cruz sincronizada. Funciona con cualquier TAC de al menos 8 cortes.
-- Dos bloques de herramientas, **Fracturas** y **Prótesis**, cada uno con sus piezas y comprobaciones. Las piezas se ven en 3D y en los tres planos.
+- Dos bloques de herramientas, **Prótesis** y **Fracturas**, cada uno con sus piezas y comprobaciones. Las piezas se ven en 3D y en los tres planos de una TAC. En radiografía están la prótesis de rodilla y, para fracturas, la calibración y las medidas.
 - Medidas: distancia, ángulo entre dos líneas, región (media, desviación, mínimo, máximo y área) y valor del punto.
 - Etiquetas DICOM con buscador, y opción de ocultar los datos del paciente en pantalla.
 
@@ -145,7 +147,6 @@ Los cuatro últimos códecs de la tabla se descargan de jsDelivr solo cuando un 
 | `piezas.js` | Geometría de tornillos, aguja, placa y prótesis |
 | `rodilla.js` | Puntos, ángulos y cortes de la prótesis de rodilla |
 | `cadera.js`, `cadera.png` | TAC de cadera de ejemplo |
-| `maniqui.js` | Generador del tórax sintético |
 
 ## Límites conocidos
 
