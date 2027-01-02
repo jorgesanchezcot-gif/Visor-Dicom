@@ -92,7 +92,7 @@ const referencia = c => c.ms.find(o => o.t === 'cal' && o.mm), calibrable = () =
 function recalibrar(c) {
   c.esc0 ||= { sx: c.sx, sy: c.sy, det: c.det }; const o = referencia(c), l = o && Math.hypot(o.p[0][0] - o.p[1][0], o.p[0][1] - o.p[1][1]), a = [c.sx, c.sy];
   if (l) Object.assign(c, { sx: o.mm / l, sy: o.mm / l, det: false }); else Object.assign(c, c.esc0); // sin referencia vuelve la escala del propio archivo, si la trae
-  if (c.rod && (a[0] !== c.sx || a[1] !== c.sy)) reponer13(c);
+  if (c.rod && (a[0] !== c.sx || a[1] !== c.sy)) { reponer13(c); detectarPlaca(c); }
 }
 function regla(m, c, w, h) {
   const k = Math.hypot(m.a, m.b) / c.sx, tope = lim(w - 230, 70, 260) / k, e = 10 ** Math.floor(Math.log10(tope)), L = [5, 2, 1].find(x => x * e <= tope) * e, a = L * k, x = (w - a) / 2, y = h - 14;
@@ -572,8 +572,15 @@ function abrirRodilla() {
   const s = series.find(x => x.rod || x.cortes[0].rod); if (s) { abrirSerie(s); return empezarRodilla(); }
   pideRodilla = true; aviso('Elige la radiografía AP de las dos rodillas en carga, en DICOM, JPG o PNG.'); $('fArch').click();
 }
+// Una placa con cadera y tobillo mide 80 cm o más, y un detector normal no pasa de 43. Con escala decide la altura real; sin ella, la forma.
+// Lo que elija la persona (c.rod.manual) no se toca.
+function detectarPlaca(c) {
+  const R = c.rod; if (!R || R.manual) return; const alto = c.sx ? c.rows * c.sy / 10 : 0;
+  R.D.larga = R.I.larga = alto ? alto > 65 : c.rows > c.cols * 1.7;
+  R.por = alto ? `Detectada: la imagen mide ${fmt(alto, 0)} cm de alto.` : `Por la forma de la imagen parece ${R.D.larga ? 'larga' : 'corta'}. Lo confirmaré al tener la escala.`;
+}
 function empezarRodilla() {
-  const c = corte(); S.rod = S.verProt = true; if (!c.rod) { c.rod = { lado: 'D', D: RODILLA.nueva(), I: RODILLA.nueva(), aprox: null }; c.rod.D.larga = c.rod.I.larga = c.rows > c.cols * 1.7 || !!c.sx && c.rows * c.sy > 650; } // muy alargada: seguramente se ven cadera y tobillo
+  const c = corte(); S.rod = S.verProt = true; if (!c.rod) { c.rod = { lado: 'D', D: RODILLA.nueva(), I: RODILLA.nueva(), aprox: null }; detectarPlaca(c); }
   herr = 'rod'; $('aviso').hidden = true; botones(); pedir();
 }
 function bloquesRx() { // en una radiografía solo hay prótesis, y dentro, cadera o rodilla
@@ -718,7 +725,7 @@ function panelRodilla() {
     B.push(botonR('res', 'Resumen', resumenRodillas));
   }
   const modo = (k, v) => { for (const l of ['D', 'I']) { R[l][k] = v; if (k === 'fijo' && v) delete R[l].sin.dia; } S.rodRes = false; if (herr !== 'cal') herr = 'rod'; }, amaT = r.amaCalc != null ? ` (${g1(r.amaCalc)})` : '';
-  $('rModo').replaceChildren(nodo('span', 'Placa'), botonR('corta', 'Corta', () => modo('larga', false), !z.larga), botonR('larga', 'Con cadera y tobillo', () => modo('larga', true), z.larga), nodo('span', 'Eje mecánico del fémur'), botonR('calc', (z.larga ? 'Medido' : 'Calculado') + amaT, () => modo('fijo', false), !z.fijo), botonR('fijo', `Guía fija a ${g1(z.vf)}`, () => modo('fijo', true), z.fijo));
+  $('rModo').replaceChildren(nodo('span', 'Placa'), botonR('corta', 'Corta: solo rodillas', () => { R.manual = true; modo('larga', false); }, !z.larga), botonR('larga', 'Larga: cadera y tobillo', () => { R.manual = true; modo('larga', true); }, z.larga), nodo('span', R.manual ? 'Elegida por ti.' : R.por), nodo('span', 'Eje mecánico del fémur'), botonR('calc', (z.larga ? 'Medido' : 'Calculado') + amaT, () => modo('fijo', false), !z.fijo), botonR('fijo', `Guía fija a ${g1(z.vf)}`, () => modo('fijo', true), z.fijo));
   $('rLado').replaceChildren(...B); $('rLado').scrollLeft = x0;
   const T = sinEsc ? ['Primero, la escala.', herr === 'cal' ? 'Traza una línea sobre algo de medida conocida, como una bola de calibración, y escribe sus milímetros.' : 'Hace falta para medir los 13 cm y los cortes. ¿Hay en la placa algo de medida conocida?']
     : s ? [`${l.indexOf(s) + 1} de ${l.length}. ${s[1]}.`, s[2]] : [`Rodilla ${LADO[R.lado]} completa.`, pl ? 'Arrastra cualquier punto para afinar. Abajo tienes los cortes.' : 'Sin el eje del fémur no se pueden calcular sus ángulos ni los cortes. Puedes usar la guía fija.'];

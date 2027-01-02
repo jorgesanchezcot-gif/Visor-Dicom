@@ -84,7 +84,7 @@ Trabaja sobre una radiografía AP de las dos rodillas en carga (DICOM, JPG o PNG
 Cómo se calcula:
 
 - **Eje mecánico del fémur en placa corta:** del centro de la interlínea al punto de la cortical medial situado a 13 cm, en línea recta, del epicóndilo medial. Es una estimación: en una placa corta no se ve la cadera.
-- **Placa con cadera y tobillo:** el eje del fémur va al centro de la cabeza (círculo por tres puntos del contorno) y el de la tibia, al centro del tobillo. No hacen falta el punto a 13 cm ni la diáfisis tibial. Se elige sola si la imagen es muy alargada, y se puede cambiar.
+- **Placa con cadera y tobillo:** el eje del fémur va al centro de la cabeza (círculo por tres puntos del contorno) y el de la tibia, al centro del tobillo. No hacen falta el punto a 13 cm ni la diáfisis tibial. El visor propone larga o corta: con escala, larga si la imagen mide más de 65 cm de alto; sin escala, por su forma, y lo revisa al calibrar. No reconoce los huesos, así que una placa grande que corte la cadera o el tobillo hay que pasarla a corta a mano. Lo elegido a mano se respeta.
 - **Guía fija a 5°:** en vez de medir o estimar el eje mecánico del fémur, lo supone a 5° del eje del canal (se puede cambiar). Si además está el eje calculado, enseña qué HKA quedaría si el bueno fuera ese.
 - **Centros de la diáfisis:** basta un toque dentro del hueso. El visor busca a cada lado, en perpendicular al eje, dónde cae el brillo al salir de la cortical, y se coloca en medio. Marca las corticales encontradas. Si no las distingue lo avisa y deja el punto donde se ha tocado. Al arrastrarlo se queda donde se suelte.
 - **Eje de la tibia:** une dos centros de la diáfisis. Se toma como eje mecánico porque el tobillo tampoco se ve.
