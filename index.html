@@ -27,7 +27,7 @@ h1{font-size:18px;font-weight:600;margin:0;white-space:nowrap}h1 small{font-size
 .sec{background:var(--placa2)}
 @media(max-width:760px){.ancho{display:none}}
 </style>
-<header><h1>Visor DICOM <small id="ver">v1.6.0</small></h1>
+<header><h1>Visor DICOM <small id="ver">v1.6.1</small></h1>
 <div class="botones">
 <button id="bEtq" class="sec">Etiquetas</button>
 <button id="bCarp" class="sec ancho">Abrir carpeta</button>
@@ -85,7 +85,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radiu
 #pres{padding:0 12px 4px;gap:6px}#pres button{font-size:14px;color:var(--sub);padding:0 10px}#pres button[aria-pressed=true]{color:var(--ink);background:var(--placa2)}
 #herr{padding:0 8px;gap:2px}
 .en3d #desl{display:none}@media(max-width:999px){.en3d #series{display:none}}
-#blq{padding:4px 12px;gap:6px}#blq i{flex:1}#blq button{font-size:15px;padding:0 12px;color:var(--sub)}#blq #q-fx{background:var(--placa2);color:var(--ink)}#blq #q-pr{background:var(--placa2);font-weight:600;font-size:17px;color:var(--ink);padding:0 20px;box-shadow:inset 0 0 0 1.5px var(--luz)}#blq [aria-pressed=true]{background:var(--luz)!important;color:#10222b!important}
+#blq{padding:4px 12px;gap:6px}#blq i{flex:1}#blq button{font-size:15px;padding:0 12px;color:var(--sub)}#blq #q-pr,#blq #q-fx{background:var(--placa2);font-weight:600;font-size:16px;color:var(--ink)}#blq [aria-pressed=true]{background:var(--luz)!important;color:#10222b!important}
 #lMat{margin:0;padding:0 16px 16px;overflow:auto}#lMat div{padding:10px 0;border-top:1px solid var(--placa2)}#lMat dt{font-size:14px;color:var(--sub)}#lMat dd{margin:0;white-space:pre-line}#dMat{height:auto;max-height:80%}#dMat[open]{grid-template-rows:auto minmax(0,1fr)}#edi{padding:4px 0}#edi .fila{padding:0 12px;gap:6px}#edi button{font-size:14px;background:var(--placa2);padding:0 12px}
 #eInf{display:flex;flex-wrap:wrap;gap:0 12px;padding:2px 16px 6px;font-size:15px}#eInf b{font-weight:600}#eEst{color:var(--luz)}#eEst.mal{color:var(--marca);font-weight:600}
 #band{gap:2px}#band button{touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:var(--ink)}#band svg{pointer-events:none}
@@ -114,7 +114,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 @media(max-width:560px){#rVer{max-height:25vh}#rCor{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}#rCor div{justify-content:space-between;gap:2px}#rCor output{min-width:0;white-space:nowrap}#rod #rCor button{min-width:36px}}
 </style>
 <div id="rod" hidden><div class="fila" id="rModo" role="group" aria-label="Tipo de placa y eje del fémur"></div><div class="fila" id="rLado" role="group" aria-label="Rodilla"></div><div id="rTxt" role="status"></div><div class="fila" id="rMed"></div><div id="rPlan"><div class="fila" id="rAl" role="group" aria-label="Alineación"></div><div id="rCor"></div><div id="rRes"></div><div id="rVer" hidden></div></div></div>
-<div id="blq" class="fila" role="group" aria-label="Tipo de cirugía" hidden><button id="q-pr">Prótesis</button><button id="q-fx">Fracturas</button><button id="q-rod" class="sub">Rodilla</button><button id="q-cad" class="sub">Cadera</button><i></i><button id="q-mat">Material</button><button id="q-sal">Salir</button></div>
+<div id="blq" class="fila" role="group" aria-label="Tipo de cirugía" hidden><button id="q-pr">Prótesis</button><button id="q-fx">Fracturas</button><button id="q-cad" class="sub">Cadera</button><button id="q-rod" class="sub">Rodilla</button><i></i><button id="q-mat">Material</button><button id="q-sal">Salir</button></div>
 <div id="herr" class="fila" role="group" aria-label="Herramientas"></div>
 </footer>
 </div>
@@ -127,7 +127,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #bLado{display:block}header{display:block;padding:8px 12px 6px}header .botones{margin-top:6px;gap:6px}header .botones button{padding:0 10px;font-size:14px}
 #series{flex-flow:column;align-items:stretch;overflow-y:auto;max-height:21dvh;gap:4px}#series button{max-width:none}
 #ctl{overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-bottom:0}#ctl>*{flex:none}
-#ctl .fila{flex-wrap:wrap;overflow:visible}#blq{order:-2}#rod{order:-1}#blq{display:grid;grid-template-columns:repeat(6,1fr)}#blq[hidden]{display:none}#blq button{grid-column:span 3}#blq #q-pr{grid-column:span 4;min-height:52px}#blq #q-fx{grid-column:span 2;padding:0 4px}#blq i{display:none}
+#ctl .fila{flex-wrap:wrap;overflow:visible}#blq{order:-2}#rod{order:-1}#blq{display:grid;grid-template-columns:repeat(6,1fr)}#blq[hidden]{display:none}#blq button{grid-column:span 3}#blq #q-pr,#blq #q-fx{min-height:46px}#blq i{display:none}
 #herr{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));padding:4px 8px;border-top:1px solid var(--placa2);position:sticky;bottom:0;margin-top:auto;background:var(--placa)}#herr #band{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}#herr hr{display:none}#herr button{min-width:0;min-height:46px;padding:2px 0;font-size:12px;gap:0}#herr svg{width:20px;height:20px}#rLado{margin-top:10px}
 #rModo span{width:100%;margin-top:4px}#rMed{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 12px!important}#rMed b{display:block}#rMed[hidden]{display:none!important}
 #rCor{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}#rCor div{justify-content:space-between;gap:2px;flex-wrap:wrap}#rCor output{min-width:0;white-space:nowrap}
@@ -153,10 +153,12 @@ dialog p{margin:0;padding:0 16px 10px;font-size:14px;color:var(--sub)}
 <input id="fEtq" type="search" placeholder="Buscar nombre, código o valor" aria-label="Buscar etiqueta"><dl id="lEtq"></dl></dialog>
 <style>
 #dCar{height:fit-content;width:min(460px,calc(100% - 24px))}#dCar .ops{display:grid;gap:8px;padding:4px 16px 16px}
+#dCar .sub2{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 16px 16px}#dCar .sub2 button{min-height:56px;font-weight:600}#dCar .sub2 [aria-pressed=true]{background:var(--luz);color:#10222b}
 #bElegir{min-height:120px;border:2px dashed var(--luz);font-size:18px;font-weight:600}#bElegir small{display:block;font-size:14px;font-weight:400;color:var(--sub)}#bElegir:hover{background:var(--placa2)}
 </style>
 <dialog id="dCar" aria-labelledby="tCar" aria-describedby="pCar"><div class="top"><h2 id="tCar"></h2><button id="bCar">Cancelar</button></div><p id="pCar"></p>
-<div class="ops"><button id="bElegir">Elegir radiografía<small>DICOM, JPG, PNG o ZIP. También puedes arrastrarla aquí.</small></button>
+<div class="sub2" id="sCar" role="group" aria-label="Tipo de prótesis"><button id="s-cad" class="sec">Cadera</button><button id="s-rod" class="sec">Rodilla</button></div>
+<div class="ops" id="oCar"><button id="bElegir"><span id="tEleg"></span><small>DICOM, JPG, PNG o ZIP. También puedes arrastrar el archivo aquí.</small></button>
 <button id="bElCarp" class="sec ancho">Abrir una carpeta</button><button id="bSeguir" class="sec">Seguir con la imagen abierta</button><button id="bEjem" class="sec">Usar la TAC de cadera de ejemplo</button></div></dialog>
 <dialog id="dMat"><div class="top"><h2>Material colocado</h2><button id="bMat">Cerrar</button></div><dl id="lMat"></dl></dialog>
 <style>
@@ -171,5 +173,5 @@ dialog p{margin:0;padding:0 16px 10px;font-size:14px;color:var(--sub)}
 <dialog id="dRod" aria-labelledby="tRod"><div class="top"><h2 id="tRod">Resumen de las dos rodillas</h2><button id="bRod">Cerrar</button></div>
 <p>En una AP de rodillas (placa corta) no se ve la cadera, así que el eje mecánico del fémur es una estimación. Prototipo no apto para diagnóstico ni para planificar cirugías.</p><div class="tab" id="lRod"></div></dialog>
 <!-- Al publicar, sube la versión aquí y en la cabecera: el ?v= evita que el navegador use archivos antiguos guardados. -->
-<script src="dicom.js?v=1.6.0"></script><script src="cadera.js?v=1.6.0"></script><script src="piezas.js?v=1.6.0"></script><script src="rodilla.js?v=1.6.0"></script><script src="tresd.js?v=1.6.0"></script><script src="app.js?v=1.6.0"></script>
+<script src="dicom.js?v=1.6.1"></script><script src="cadera.js?v=1.6.1"></script><script src="piezas.js?v=1.6.1"></script><script src="rodilla.js?v=1.6.1"></script><script src="tresd.js?v=1.6.1"></script><script src="app.js?v=1.6.1"></script>
 </body></html>

@@ -519,24 +519,30 @@ $('blq').onclick = e => {
 };
 
 // ---------- Pantalla para cargar la imagen ----------
-// Se abre al elegir Prótesis, Fracturas o Rodilla. destino es el apartado al que irá lo que se cargue: 'pr', 'fx' o 'rod'.
+// Se abre al elegir Prótesis, Fracturas o Rodilla. destino es el apartado al que irá lo que se cargue: 'fx', 'rod', 'cad' o 'pr' (prótesis, falta elegir cuál).
 let destino = null, ejemplo = null;
 const CARGAR = {
-  pr: ['Prótesis', 'Carga la radiografía que quieres planificar.'],
+  pr: ['Prótesis', '¿Qué prótesis quieres planificar?'],
+  cad: ['Prótesis de cadera', 'Las piezas de cadera funcionan sobre una TAC. En radiografía, de momento, solo puedes calibrar y medir.'],
   rod: ['Prótesis de rodilla', 'Carga la radiografía AP de las dos rodillas en carga, o la telemetría.'],
   fx: ['Fracturas', 'Carga la radiografía de la fractura. En radiografía puedes calibrar y medir; las piezas de fractura solo funcionan en una TAC.']
 };
+const bloqueDe = d => d === 'fx' ? 'fx' : 'pr';
 function pedirImagen(d) {
   destino = d; parar(); $('tCar').textContent = CARGAR[d][0]; $('pCar').textContent = CARGAR[d][1];
-  $('bSeguir').hidden = !S || S === ejemplo || d === 'rod' || !esRx(S) && !S.mpr; $('bEjem').hidden = !ejemplo || d === 'rod'; $('dCar').showModal();
+  $('sCar').hidden = d === 'fx'; for (const k of ['cad', 'rod']) $('s-' + k).setAttribute('aria-pressed', d === k);
+  $('oCar').hidden = d === 'pr'; $('tEleg').textContent = d === 'cad' ? 'Elegir imagen' : 'Elegir radiografía';
+  $('bSeguir').hidden = !S || S === ejemplo || !esRx(S) && (d === 'rod' || !S.mpr); $('bEjem').hidden = !ejemplo || d === 'rod'; if (!$('dCar').open) $('dCar').showModal();
 }
+$('sCar').onclick = e => { const k = e.target.closest('button')?.id; if (k) pedirImagen(k.slice(2)); };
 function usarAbierta(d) { // entra en el apartado con la imagen que ya está en pantalla
-  if (!esRx(S)) { if (mpr) cambiarBloque(d); else if (S.mpr) { S.bloque = d; abrirMpr(); } return; }
-  if (d === 'fx') salirRodilla(); S.bloque = d; botones(); pedir();
+  if (d === 'rod') return empezarRodilla(); const b = bloqueDe(d);
+  if (!esRx(S)) { if (mpr) cambiarBloque(b); else if (S.mpr) { S.bloque = b; abrirMpr(); } return; }
+  salirRodilla(); S.bloque = b; S.cad = d === 'cad'; botones(); pedir();
 }
 $('bElegir').onclick = () => $('fArch').click(); $('bElCarp').onclick = () => $('fCarp').click(); $('bCar').onclick = () => $('dCar').close();
 $('bSeguir').onclick = () => { $('dCar').close(); usarAbierta(destino); };
-$('bEjem').onclick = () => { $('dCar').close(); if (!series.includes(ejemplo)) { series = [...series, ejemplo]; pintarSeries(); } if (S === ejemplo) return usarAbierta(destino); ejemplo.bloque = destino; abrirSerie(ejemplo); };
+$('bEjem').onclick = () => { $('dCar').close(); if (!series.includes(ejemplo)) { series = [...series, ejemplo]; pintarSeries(); } if (S === ejemplo) return usarAbierta(destino); ejemplo.bloque = bloqueDe(destino); abrirSerie(ejemplo); };
 $('band').addEventListener('pointerdown', e => { const b = e.target.closest('[data-z]'); if (b && mpr && !e.button) arrastreNuevo(e, b.dataset.z); });
 $('band').addEventListener('click', e => { const h = e.target.closest('[data-h]')?.dataset.h, z = e.target.closest('[data-z]')?.dataset.z; if (!mpr) return; if (h) { mpr.sel = null; mpr.h3 = mpr.h3 === h ? null : h; if (h === 'frag') mpr.c = S.frag.O.map((x, i) => Math.floor(x / S.vol.e[i])); botones(); moverMpr(); } else if (z && !e.detail) ponerTocando(z); });
 function material() { // lista de lo colocado en cada bloque
@@ -605,18 +611,18 @@ function detectarPlaca(c) {
   R.por = alto ? `Detectada como ${R.D.larga ? 'telemetría' : 'AP de rodillas'}: la imagen mide ${fmt(alto, 0)} cm de alto.` : `Por la forma de la imagen parece ${R.D.larga ? 'una telemetría' : 'una AP de rodillas'}. Lo confirmaré al tener la escala.`;
 }
 function empezarRodilla() {
-  const c = corte(); S.rod = true; S.bloque = 'pr'; if (!c.rod) { c.rod = { lado: 'D', D: RODILLA.nueva(), I: RODILLA.nueva(), aprox: null }; detectarPlaca(c); }
+  const c = corte(); S.rod = true; S.cad = false; S.bloque = 'pr'; if (!c.rod) { c.rod = { lado: 'D', D: RODILLA.nueva(), I: RODILLA.nueva(), aprox: null }; detectarPlaca(c); }
   herr = 'rod'; $('aviso').hidden = true; botones(); pedir();
 }
 const salirRodilla = () => { S.rod = false; lupa = null; if (herr === 'rod' || herr === 'cal') herr = 'vent'; };
 function bloquesRx() { // fuera del 3D: los dos apartados, y en una radiografía con Prótesis elegida, rodilla o cadera
   const b = esRx(S) ? S.bloque : null; $('blq').hidden = false; $('app').classList.toggle('enrod', !!S.rod);
   $('q-mat').hidden = true; $('q-sal').hidden = !S.rod; $('q-cad').hidden = $('q-rod').hidden = b !== 'pr';
-  for (const k of ['pr', 'fx']) $('q-' + k).setAttribute('aria-pressed', b === k); $('q-cad').setAttribute('aria-pressed', false); $('q-rod').setAttribute('aria-pressed', !!S.rod);
+  for (const k of ['pr', 'fx']) $('q-' + k).setAttribute('aria-pressed', b === k); $('q-cad').setAttribute('aria-pressed', !!S.cad); $('q-rod').setAttribute('aria-pressed', !!S.rod);
 }
 function tocarBloqueRx(k) {
   if (k === 'q-sal') salirRodilla();
-  else if (k === 'q-cad') { const s = series.find(x => x.mpr); if (!s) return aviso('La prótesis de cadera en radiografía todavía no está hecha: de momento funciona sobre una TAC. Pulsa Prótesis si quieres usar la de ejemplo.'); s.bloque = 'pr'; abrirSerie(s); if (!s.abrir3d) abrirMpr(); return; }
+  else if (k === 'q-cad') return pedirImagen('cad');
   botones(); pedir();
 }
 
@@ -787,7 +793,7 @@ $('bRod').onclick = () => $('dRod').close();
 // ---------- Abrir archivos ----------
 // De una carpeta o un ZIP con DICOM no se abren los JPG y PNG: suelen ser logotipos o miniaturas del CD.
 async function abrir(lista, carpeta = false) {
-  const d = $('dCar').open ? destino : !S ? null : S.rod ? 'rod' : esRx(S) ? S.bloque : null; $('dCar').close(); // sin elegir apartado, se sigue en el que estaba
+  const d = $('dCar').open ? destino : !S ? null : S.rod ? 'rod' : !esRx(S) ? null : S.cad ? 'cad' : S.bloque; $('dCar').close(); // sin elegir apartado, se sigue en el que estaba
   lista = lista.filter(f => !/(^|\/)(\.|__MACOSX|DICOMDIR$)/i.test(f.name) && !/\.(exe|dll|inf|pdf|html?|js|css|gif|ico|txt|xml|jar|ini)$/i.test(f.name)); if (!lista.length) return aviso('Ahí no hay imágenes DICOM ni JPG.');
   parar(); let cs = [], fotos = [], mal = 0, err = '', t = 0; const cola = [];
   await carga('Leyendo archivos', 0);
@@ -808,7 +814,7 @@ async function abrir(lista, carpeta = false) {
   carga(null);
   if (!cs.length) return aviso(err || 'No se ha encontrado ninguna imagen DICOM ni JPG en lo que has abierto.');
   if (mpr) cerrarMpr(); cache.clear(); ocupado = 0; clave = ''; series = DICOM.agrupar(cs); pintarSeries(); const rx = d && series.find(esRx), s = rx || [...series].sort((a, b) => b.cortes.length - a.cortes.length)[0];
-  if (d && (rx || s.mpr)) s.bloque = d === 'fx' ? 'fx' : 'pr'; abrirSerie(s); if (d && !rx && s.mpr) abrirMpr();
+  if (d && (rx || s.mpr)) { s.bloque = bloqueDe(d); s.cad = d === 'cad'; } abrirSerie(s); if (d && !rx && s.mpr) abrirMpr();
   if (d === 'rod' && rx) { empezarRodilla(); if (mal) aviso(`Archivos sin imagen legible: ${mal}.`); return; }
   if (d === 'pr' && rx && !mal) return aviso('Radiografía cargada. Pulsa Rodilla para empezar a planificar.');
   if (S.foto && !mal) aviso('Un JPG no trae escala. Pulsa Calibrar y traza una línea sobre algo de medida conocida, como una bola de calibración o un implante.');

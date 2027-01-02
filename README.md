@@ -14,7 +14,7 @@ python3 -m http.server 8000
 
 Al arrancar abre una TAC de cadera de ejemplo en 3D, en el apartado **Prótesis**. Solo se carga si la carpeta se sirve por HTTP; si se abre `index.html` directamente, el visor empieza vacío.
 
-Al pulsar **Prótesis** o **Fracturas** se abre una pantalla para cargar la radiografía. Desde ahí también se puede seguir con la imagen abierta o usar la TAC de ejemplo. Con **Abrir** se cargan archivos sueltos o un ZIP. En ordenador también se puede abrir una carpeta o arrastrar los archivos.
+Al pulsar **Prótesis** o **Fracturas** se abre una pantalla para cargar la radiografía. En Prótesis se elige antes **Cadera** o **Rodilla**; Fracturas no tiene subgrupos. Desde ahí también se puede seguir con la imagen abierta o usar la TAC de ejemplo. Con **Abrir** se cargan archivos sueltos o un ZIP. En ordenador también se puede abrir una carpeta o arrastrar los archivos.
 
 ### Versión
 
